@@ -1,0 +1,32 @@
+name: debug-ytdlp
+
+on:
+  workflow_dispatch:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - name: Install
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ffmpeg
+          python -m pip install --quiet --upgrade yt-dlp
+      - name: Test yt-dlp
+        run: |
+          set +e
+          echo "=== version ==="; yt-dlp --version
+          echo "=== flat listing ==="; timeout 60 yt-dlp --flat-playlist --print "%(id)s | %(title)s" "https://www.youtube.com/@kgf1edit/shorts" | head -20; echo "flat_exit=$?"
+          echo "=== metadata ==="; timeout 90 yt-dlp -J --no-warnings --skip-download "https://www.youtube.com/shorts/cnv8IvUlzvg" > meta.json 2> meta.err; echo "meta_exit=$?"; wc -c meta.json; tail -5 meta.err
+          echo "=== download 135 ==="; time timeout 120 yt-dlp -v -f "135+140/135/b" --merge-output-format mp4 -o test.mp4 "https://www.youtube.com/shorts/cnv8IvUlzvg" 2>&1 | tail -40; echo "dl_exit=${PIPESTATUS[0]}"; ls -la test.mp4 2>/dev/null
+      - name: Upload log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: debug-log
+          path: |
+            meta.json
+            meta.err
+          if-no-files-found: ignore
+          retention-days: 1
