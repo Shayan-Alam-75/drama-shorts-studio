@@ -7,6 +7,7 @@ contact sheets, measures visual/audio editing features, and writes a report.
 from __future__ import annotations
 
 import argparse
+import io
 import json
 import math
 import os
@@ -795,6 +796,9 @@ def build_report(rows, about, out_dir, listing, started):
     md = []
     md.append("# @kgf1edit channel study\n")
     md.append(f"Generated {report['generated_at']} inside GitHub Actions.\n")
+    md.append("Method: metadata from the public channel and Shorts pages; visual frames from YouTube "
+              "storyboards (~1 s cadence, 101x180 tiles). Video/audio streams are blocked for this "
+              "datacenter IP, so audio, BPM and high-rate motion metrics are not measured.\n")
     md.append("## Channel snapshot\n")
     md.append(f"- Handle: @{CHANNEL_HANDLE} ({CHANNEL_SHORTS_URL})")
     md.append(f"- Subscribers: {about.get('subscriberCountText')}")
@@ -870,6 +874,218 @@ def build_report(rows, about, out_dir, listing, started):
     return report
 
 
+def parse_storyboard_spec(pr):
+    sb = (pr.get("storyboards") or {}).get("playerStoryboardSpecRenderer") or {}
+    spec = sb.get("spec")
+    if not spec:
+        return None, None
+    parts = spec.split("|")
+    base = parts[0]
+    levels = []
+    for i, lvl in enumerate(parts[1:]):
+        f = lvl.split("#")
+        if len(f) < 8:
+            continue
+        try:
+            w, h, total, cols, rows = int(f[0]), int(f[1]), int(f[2]), int(f[3]), int(f[4])
+        except Exception:  # noqa: BLE001
+            continue
+        levels.append({"index": i, "width": w, "height": h, "frames": total,
+                       "cols": cols, "rows": rows, "pattern": f[6], "sigh": f[7]})
+    if not levels:
+        return None, None
+    vertical = [l for l in levels if l["height"] >= l["width"]]
+    best = max(vertical or levels, key=lambda l: (l["width"] * l["height"], l["frames"]))
+    return base, best
+
+
+def fetch_storyboard_frames(pr, vid, work):
+    base, lv = parse_storyboard_spec(pr)
+    if not lv:
+        return None, "no storyboard spec in player response"
+    per = lv["cols"] * lv["rows"]
+    nsheets = max(1, math.ceil(lv["frames"] / per))
+    outdir = Path(work) / vid / "frames"
+    outdir.mkdir(parents=True, exist_ok=True)
+    frames = []
+    idx = 0
+    for s in range(nsheets):
+        name = "default" if lv["pattern"] == "default" else lv["pattern"].replace("$M", str(s))
+        url = base.replace("$L", str(lv["index"])).replace("$N", name)
+        url += ("&" if "?" in url else "?") + "sigh=" + lv["sigh"]
+        data = http_get(url, timeout=45)
+        img = Image.open(io.BytesIO(data)).convert("RGB")
+        for r in range(lv["rows"]):
+            for c in range(lv["cols"]):
+                if idx >= lv["frames"]:
+                    break
+                tile = img.crop((c * lv["width"], r * lv["height"],
+                                 (c + 1) * lv["width"], (r + 1) * lv["height"]))
+                fp = outdir / f"f_{idx:05d}.jpg"
+                tile.save(fp, quality=90)
+                frames.append(fp)
+                idx += 1
+    return {"level": lv, "frames": frames}, None
+
+
+def build_overview_storyboard(frames, out_path, step_secs):
+    cols = 10
+    tw, th = 126, 224
+    rows = max(1, math.ceil(len(frames) / cols))
+    sheet = Image.new("RGB", (cols * tw, rows * th), (12, 12, 12))
+    d = ImageDraw.Draw(sheet)
+    font = ImageFont.truetype(FONT_PATH, 12) if FONT_PATH else ImageFont.load_default()
+    for i, fp in enumerate(frames):
+        try:
+            im = Image.open(fp).convert("RGB").resize((tw, th), Image.Resampling.LANCZOS)
+        except Exception:  # noqa: BLE001
+            continue
+        x, y = (i % cols) * tw, (i // cols) * th
+        sheet.paste(im, (x, y))
+        t = i * step_secs
+        label = f"{int(t // 60):02d}:{t % 60:04.1f}"
+        d.rectangle([x, y, x + 54, y + 15], fill=(0, 0, 0))
+        d.text((x + 3, y + 1), label, font=font, fill=(255, 235, 80))
+    Path(out_path).parent.mkdir(parents=True, exist_ok=True)
+    sheet.save(out_path, quality=80, optimize=True)
+    return Path(out_path).name
+
+
+def analyze_storyboard_video(meta, listing, pr, work, out_dir):
+    """Visual study from YouTube storyboard frames (~1 s cadence, 101x180 tiles)."""
+    vid = meta["id"]
+    res = {"id": vid}
+    for k in ("title", "description", "tags", "view_count", "like_count", "comment_count", "duration",
+              "upload_date", "timestamp", "categories", "channel_follower_count", "webpage_url", "metadata_source"):
+        res[k] = meta.get(k)
+    res["title"] = res.get("title") or listing.get("title") or ""
+    if res.get("view_count") is None:
+        res["view_count"] = listing.get("views_display")
+    res["frame_source"] = "youtube_storyboards"
+    sb, err = fetch_storyboard_frames(pr, vid, work)
+    if err:
+        raise RuntimeError(err)
+    frames = sb["frames"]
+    lv = sb["level"]
+    total = max(1, lv["frames"])
+    duration = float(res.get("duration") or 0) or float(total)
+    step = duration / total
+    res["duration"] = round(duration, 2)
+    res["frame_step_s"] = round(step, 3)
+    res["probe"] = {"width": lv["width"], "height": lv["height"],
+                    "note": "storyboard tile resolution; source Short is vertical ~1080x1920"}
+    res["fps"] = None
+    res["frame_count_05s"] = None
+    spec = parse_storyboard_spec(pr)[1] or {}
+    res["storyboard"] = {"level": lv["index"], "tile": f"{lv['width']}x{lv['height']}",
+                         "frames": lv["frames"], "grid": f"{lv['cols']}x{lv['rows']}",
+                         "duration_s": round(duration, 2), "cadence_s": round(step, 3)}
+    sheet_dir = Path(out_dir) / "contact_sheets"
+    pages = sheet_pages(frames, sheet_dir, f"{vid}", cols=8, rows=5, tw=110, th=196,
+                        start=0.0, step=step)
+    res["contact_pages"] = pages
+    res["overview"] = build_overview_storyboard(frames, Path(out_dir) / "overviews" / f"{vid}.jpg", step)
+
+    # load frames as numpy at native tile size
+    w, h = lv["width"], lv["height"]
+    arrs = []
+    for fp in frames:
+        try:
+            arrs.append(np.asarray(Image.open(fp).convert("RGB").resize((w, h)), dtype=np.float32) / 255.0)
+        except Exception:  # noqa: BLE001
+            pass
+    if not arrs:
+        raise RuntimeError("no storyboard frames decoded")
+    arr = np.stack(arrs)
+    n = len(arr)
+    r, g, b = arr[..., 0], arr[..., 1], arr[..., 2]
+    lum = 0.299 * r + 0.587 * g + 0.114 * b
+    lum_mean = lum.reshape(n, -1).mean(axis=1)
+    lum_std = lum.reshape(n, -1).std(axis=1)
+    mx = arr.max(axis=3)
+    mn = arr.min(axis=3)
+    sat = (mx - mn) / (mx + 1e-5)
+    white_frac = (mn > 0.90).reshape(n, -1).mean(axis=1)
+    black_frac = (mx < 0.06).reshape(n, -1).mean(axis=1)
+    diff = np.abs(np.diff(lum, axis=0)).reshape(n - 1, -1).mean(axis=1)
+    diff = np.concatenate([[0.0], diff])
+    med_d = float(np.median(diff[1:])) if n > 1 else 0.0
+    mad_d = float(np.median(np.abs(diff[1:] - med_d))) if n > 1 else 0.0
+    thr = max(0.05, med_d + 5.0 * max(mad_d, 0.008))
+    cut_idx = []
+    for i in range(1, n - 1):
+        if diff[i] > thr and diff[i] >= diff[i - 1] and diff[i] >= diff[i + 1]:
+            if not cut_idx or i - cut_idx[-1] > 1:
+                cut_idx.append(i)
+    cuts = [round(i * step, 2) for i in cut_idx]
+    lens = []
+    for a, bb in zip([0.0] + cuts, cuts + [duration]):
+        lens.append(max(0.0, bb - a))
+    res["cuts"] = [{"start": round(i * step, 2)} for i in cut_idx]
+    res["cut_method"] = "storyboard_frame_diff"
+    res["cut_count"] = len(cut_idx)
+    res["cuts_per_min"] = round(len(cut_idx) / max(1e-6, duration) * 60.0, 2)
+    res["avg_shot_len_s"] = round(float(np.mean(lens)), 2) if lens else duration
+
+    # black bar detection (static bars top/bottom)
+    row_luma = lum.mean(axis=(0, 2))
+    top_rows = 0
+    for y in range(h):
+        if row_luma[y] < 0.045:
+            top_rows += 1
+        else:
+            break
+    bot_rows = 0
+    for y in range(h - 1, -1, -1):
+        if row_luma[y] < 0.045:
+            bot_rows += 1
+        else:
+            break
+    res["top_black_bar_frac"] = round(top_rows / h, 3)
+    res["bottom_black_bar_frac"] = round(bot_rows / h, 3)
+    res["content_height_frac"] = round(1.0 - (top_rows + bot_rows) / h, 3)
+
+    # flash-like white frames
+    flash_idx = []
+    for i in range(1, n):
+        if lum_mean[i] - lum_mean[i - 1] > 0.10 and white_frac[i] > 0.02:
+            flash_idx.append(i)
+    flash_times = [round(i * step, 2) for i in flash_idx]
+
+    res.update({
+        "luma_mean": float(np.mean(lum)),
+        "contrast_mean": float(np.mean(lum_std)),
+        "saturation_mean": float(np.mean(sat)),
+        "r_b_ratio": float(np.mean(r) / (np.mean(b) + 1e-6)),
+        "g_b_ratio": float(np.mean(g) / (np.mean(b) + 1e-6)),
+        "white_flash_frames_ratio": float(np.mean(white_frac > 0.02)),
+        "black_frames_ratio": float(np.mean(black_frac > 0.6)),
+        "frame_diff_mean": float(np.mean(diff)),
+        "frame_diff_p95": float(np.percentile(diff, 95)),
+        "frame_diff_cut_threshold": round(float(thr), 4),
+        "flash_events": flash_times,
+        "flash_count": len(flash_times),
+        "opening3_motion": float(np.mean(diff[:min(n, max(2, int(round(3.0 / step))))])),
+        "opening3_frame_diff": float(np.mean(diff[:min(n, max(2, int(round(3.0 / step))))])),
+        "opening3_luma": float(np.mean(lum_mean[:min(n, max(2, int(round(3.0 / step))))])),
+        "opening3_cuts": int(sum(1 for c in cuts if c <= 3.0)),
+        "duration_sampled": round(n * step, 2),
+        # audio / motion unavailable from storyboards
+        "audio_note": "audio not measured: datacenter IP media streams are blocked",
+    })
+
+    title = res["title"] or ""
+    desc = res.get("description") or ""
+    res["title_len"] = len(title)
+    res["hashtags"] = [h.lower() for h in re.findall(r"#\S+", title + " " + desc)]
+    res["hashtag_count"] = len(res["hashtags"])
+    res["has_kgf_brand"] = bool(re.search(r"kgf\s*1?\s*edits?", title, re.I))
+    res["has_best_scene"] = bool(re.search(r"best scene", title, re.I))
+    res["has_drama_word"] = bool(re.search(r"drama|sereal|serial", title, re.I))
+    res["emoji_count"] = len(re.findall("[\U0001F000-\U0001FAFF\u2600-\u27BF\uFE0F\u200D]", title))
+    return res
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--out", default="study/results")
@@ -916,28 +1132,23 @@ def main():
             except Exception:  # noqa: BLE001
                 pass
 
-    log("[3/6] download low-res videos + analyze")
+    log("[3/6] storyboard frames + visual analysis")
     rows = []
     for i, (meta, it) in enumerate(zip(metas, items), 1):
         vid = it["id"]
-        vpath = work / vid / f"{vid}.mp4"
-        vpath.parent.mkdir(parents=True, exist_ok=True)
-        ok, msg = download_video(vid, vpath)
-        log(f"  video {i}/{len(items)} {vid} download={'ok' if ok else 'FAIL'} {str(msg)[-120:]}")
-        if not ok:
+        pr, err = fetch_player(vid, retries=2)
+        if not pr:
+            log(f"  video {i}/{len(items)} {vid} page=FAIL {str(err)[-120:]}")
             rows.append({**{k: meta.get(k) for k in ("id", "title", "description", "tags", "view_count", "like_count", "comment_count", "duration", "upload_date", "timestamp", "metadata_source")},
-                         "download_error": str(msg)[-300:]})
+                         "download_error": f"page fetch failed: {err}"})
             continue
         try:
             t0 = time.time()
-            r = analyze_video(meta, it, vpath, work, out_dir, do_ocr=not args.no_ocr)
+            r = analyze_storyboard_video(meta, it, pr, work, out_dir)
             rows.append(r)
-            log(f"    analyzed {vid} in {time.time()-t0:.1f}s: cuts={r.get('cut_count')} flash={r.get('flash_count')} zoom={r.get('zoom_punch_count')} bpm={r.get('tempo_bpm')} lufs={r.get('lufs_integrated')}")
-            # remove the video after analysis to keep runner disk small (frames kept)
-            try:
-                vpath.unlink()
-            except Exception:  # noqa: BLE001
-                pass
+            log(f"    analyzed {vid} in {time.time()-t0:.1f}s: frames={r.get('storyboard', {}).get('frames')} "
+                f"step={r.get('frame_step_s')}s cuts~{r.get('cut_count')} bars={r.get('top_black_bar_frac')}/{r.get('bottom_black_bar_frac')} "
+                f"luma={r.get('luma_mean', 0):.3f} sat={r.get('saturation_mean', 0):.3f}")
         except Exception as e:  # noqa: BLE001
             import traceback
             log("    ANALYSIS ERROR", vid, e)
