@@ -62,12 +62,14 @@ def http_get(url, timeout=40):
 
 
 def parse_views(text):
-    m = re.search(r"([\d.,]+)\s*([KMB]?)\s*views", text or "", re.I)
+    text = text or ""
+    m = re.search(r"([\d.,]+)\s*(thousand|million|billion|[KMB])?\s*views?", text, re.I)
     if not m:
         return None
     n = float(m.group(1).replace(",", ""))
-    mult = {"": 1, "K": 1e3, "M": 1e6, "B": 1e9}[m.group(2).upper()]
-    return int(n * mult)
+    unit = (m.group(2) or "").lower()
+    mult = {"": 1, "k": 1e3, "thousand": 1e3, "m": 1e6, "million": 1e6, "b": 1e9, "billion": 1e9}[unit]
+    return int(round(n * mult))
 
 
 def fetch_channel_listing():
@@ -154,19 +156,70 @@ def fetch_about():
     return info
 
 
-def get_video_metadata(vid, listing, retries=2):
-    meta = {"id": vid}
+PLAYER_CACHE = {}
+
+
+def fetch_player(vid, retries=3):
+    """Fetch the public Shorts page and parse ytInitialPlayerResponse directly."""
+    if vid in PLAYER_CACHE:
+        return PLAYER_CACHE[vid]
+    urls = [f"https://www.youtube.com/shorts/{vid}", f"https://www.youtube.com/watch?v={vid}"]
+    last = "unknown error"
     for attempt in range(retries):
-        p = yt_dlp("-J", "--skip-download", f"https://www.youtube.com/shorts/{vid}", timeout=180)
-        if p.returncode == 0 and len(p.stdout) > 1000:
+        for url in urls:
             try:
-                meta = json.loads(p.stdout)
-                break
-            except Exception:  # noqa: BLE001
-                pass
-        time.sleep(3 + attempt * 3)
-    if "title" not in meta:
-        meta.update({
+                html = http_get(url, timeout=45).decode("utf-8", "replace")
+                m = re.search(r"var ytInitialPlayerResponse = (\{.*?\});(?:var|</script>)", html, re.S)
+                if not m:
+                    last = "no ytInitialPlayerResponse in page"
+                    continue
+                pr = json.loads(m.group(1))
+                status = (pr.get("playabilityStatus") or {}).get("status")
+                if status == "OK" or pr.get("streamingData"):
+                    PLAYER_CACHE[vid] = (pr, None)
+                    return pr, None
+                last = f"playability={status} {(pr.get('playabilityStatus') or {}).get('reason')}"
+            except Exception as e:  # noqa: BLE001
+                last = f"{type(e).__name__}: {e}"
+            time.sleep(1.5)
+        time.sleep(2 + attempt * 2)
+    PLAYER_CACHE[vid] = (None, last)
+    return None, last
+
+
+def meta_from_player(pr, listing):
+    vd = pr.get("videoDetails") or {}
+    mf = (pr.get("microformat") or {}).get("playerMicroformatRenderer") or {}
+    publish = mf.get("publishDate") or mf.get("uploadDate") or ""
+    upload_date = publish[:10].replace("-", "")
+    try:
+        vc = int(vd["viewCount"]) if vd.get("viewCount") is not None else None
+    except Exception:  # noqa: BLE001
+        vc = None
+    try:
+        dur = float(vd.get("lengthSeconds") or 0) or None
+    except Exception:  # noqa: BLE001
+        dur = None
+    return {
+        "id": vd.get("videoId") or listing.get("id"),
+        "title": vd.get("title") or listing.get("title") or "",
+        "description": vd.get("shortDescription") or "",
+        "tags": vd.get("keywords") or [],
+        "view_count": vc if vc is not None else listing.get("views_display"),
+        "duration": dur,
+        "upload_date": upload_date,
+        "categories": [mf.get("category")] if mf.get("category") else [],
+        "webpage_url": f"https://www.youtube.com/shorts/{listing.get('id')}",
+        "metadata_source": "page_player_response",
+    }
+
+
+def get_video_metadata(vid, listing, retries=2):
+    pr, err = fetch_player(vid, retries=retries)
+    if pr:
+        meta = meta_from_player(pr, listing)
+    else:
+        meta = {
             "id": vid,
             "title": listing.get("title") or "",
             "view_count": listing.get("views_display"),
@@ -174,35 +227,51 @@ def get_video_metadata(vid, listing, retries=2):
             "tags": [],
             "duration": None,
             "upload_date": None,
-            "metadata_error": True,
-        })
-    else:
-        meta["id"] = vid
-        if meta.get("view_count") is None:
-            meta["view_count"] = listing.get("views_display")
-        meta["upload_date"] = meta.get("upload_date") or ""
+            "metadata_error": err,
+        }
+    meta["id"] = vid
+    if meta.get("view_count") is None:
+        meta["view_count"] = listing.get("views_display")
+    meta["upload_date"] = meta.get("upload_date") or ""
     meta["listing"] = listing
     return meta
 
 
 def download_video(vid, dest, retries=2):
+    """Download the progressive 360p muxed stream (itag 18) from the page player response."""
     dest = Path(dest)
     if dest.exists() and dest.stat().st_size > 200_000:
         return True, "cached"
-    attempts = [
-        ["-f", "135+140/135/b", "--merge-output-format", "mp4"],
-        ["-f", "bv*[width<=608][height<=1080]+ba/b[width<=608][height<=1080]", "--merge-output-format", "mp4"],
-        ["-f", "134+140/134/b", "--merge-output-format", "mp4"],
-    ]
     last = ""
     for attempt in range(retries):
-        for extra in attempts:
-            cmd = ["-o", str(dest), f"https://www.youtube.com/shorts/{vid}"]
-            p = yt_dlp(*extra, *cmd, timeout=240)
-            if p.returncode == 0 and dest.exists() and dest.stat().st_size > 200_000:
-                return True, "ok"
-            last = (p.stderr or "")[-300:]
-        time.sleep(4 + attempt * 4)
+        pr, err = fetch_player(vid, retries=2)
+        if not pr:
+            last = f"page fetch failed: {err}"
+            time.sleep(3 + attempt * 3)
+            continue
+        fmts = (pr.get("streamingData") or {}).get("formats") or []
+        cands = sorted(
+            [f for f in fmts if f.get("url")],
+            key=lambda f: (0 if f.get("itag") == 18 else 1, abs((f.get("height") or 0) - 360)),
+        )
+        if not cands:
+            return False, "no progressive format URL (adaptive streams are SABR-only)"
+        f = cands[0]
+        try:
+            req = urllib.request.Request(f["url"], headers={"User-Agent": UA, "Accept": "*/*"})
+            with urllib.request.urlopen(req, timeout=90) as r, open(dest, "wb") as fo:
+                while True:
+                    chunk = r.read(1024 * 256)
+                    if not chunk:
+                        break
+                    fo.write(chunk)
+            size = dest.stat().st_size if dest.exists() else 0
+            if size > 200_000:
+                return True, f"ok itag={f.get('itag')} {f.get('width')}x{f.get('height')} {size // 1024}KB"
+            last = f"downloaded too small ({size} bytes)"
+        except Exception as e:  # noqa: BLE001
+            last = f"download error: {type(e).__name__}: {e}"
+        time.sleep(3 + attempt * 4)
     return False, last
 
 
@@ -566,7 +635,7 @@ def analyze_video(meta, listing, video_path, work, out_dir, do_ocr=True):
     vid = meta["id"]
     res = {"id": vid}
     for k in ("title", "description", "tags", "view_count", "like_count", "comment_count", "duration",
-              "upload_date", "timestamp", "categories", "channel_follower_count", "webpage_url"):
+              "upload_date", "timestamp", "categories", "channel_follower_count", "webpage_url", "metadata_source"):
         res[k] = meta.get(k)
     res["title"] = res.get("title") or listing.get("title") or ""
     res["views_display"] = listing.get("views")
@@ -758,7 +827,7 @@ def build_report(rows, about, out_dir, listing, started):
     md.append("\n## Title / description patterns\n")
     md.append(f"- Top hashtags: {', '.join(f'{h} ({n})' for h, n in top_hashtags)}")
     for r in sorted(rows, key=lambda x: x.get("view_count") or 0, reverse=True)[:4]:
-        md.append(f"- Top outlier: **{r['view_count']:,} views**, {r['duration']}s — {r['title']}")
+        md.append(f"- Top outlier: **{int(r.get('view_count') or 0):,} views**, {r.get('duration')}s — {r.get('title')}")
     md.append("\n## Per-video notes\n")
     for r in sorted(rows, key=lambda x: x.get("upload_date") or "", reverse=True):
         md.append(f"### {r['id']} — {r.get('title')}")
@@ -793,7 +862,7 @@ def build_report(rows, about, out_dir, listing, started):
                 x = (i % cols) * cw
                 y = (i // cols) * (ch + 44)
                 sheet.paste(im.resize((cw, ch), Image.Resampling.LANCZOS), (x, y))
-                d.text((x + 6, y + ch + 4), f"{r.get('view_count', 0):,} views | {r.get('duration')}s", font=font, fill=(255, 235, 80))
+                d.text((x + 6, y + ch + 4), f"{int(r.get('view_count') or 0):,} views | {r.get('duration')}s", font=font, fill=(255, 235, 80))
                 d.text((x + 6, y + ch + 23), (r.get("title") or "")[:55], font=font, fill=(235, 235, 235))
             sheet.save(Path(out_dir) / "thumbs_contact.jpg", quality=82, optimize=True)
     except Exception as e:  # noqa: BLE001
@@ -835,7 +904,7 @@ def main():
     for i, it in enumerate(items, 1):
         meta = get_video_metadata(it["id"], it)
         metas.append(meta)
-        log(f"  meta {i}/{len(items)} {it['id']} views={meta.get('view_count')} dur={meta.get('duration')} title={(meta.get('title') or '')[:50]}")
+        log(f"  meta {i}/{len(items)} {it['id']} views={meta.get('view_count')} dur={meta.get('duration')} src={meta.get('metadata_source') or ('ERR ' + str(meta.get('metadata_error')))} title={(meta.get('title') or '')[:50]}")
         # thumbnail
         try:
             (out_dir / "thumbs" / f"{it['id']}.jpg").write_bytes(
@@ -856,7 +925,7 @@ def main():
         ok, msg = download_video(vid, vpath)
         log(f"  video {i}/{len(items)} {vid} download={'ok' if ok else 'FAIL'} {str(msg)[-120:]}")
         if not ok:
-            rows.append({**{k: meta.get(k) for k in ("id", "title", "description", "tags", "view_count", "like_count", "comment_count", "duration", "upload_date", "timestamp")},
+            rows.append({**{k: meta.get(k) for k in ("id", "title", "description", "tags", "view_count", "like_count", "comment_count", "duration", "upload_date", "timestamp", "metadata_source")},
                          "download_error": str(msg)[-300:]})
             continue
         try:
@@ -873,7 +942,7 @@ def main():
             import traceback
             log("    ANALYSIS ERROR", vid, e)
             traceback.print_exc()
-            rows.append({**{k: meta.get(k) for k in ("id", "title", "description", "tags", "view_count", "like_count", "comment_count", "duration", "upload_date", "timestamp")},
+            rows.append({**{k: meta.get(k) for k in ("id", "title", "description", "tags", "view_count", "like_count", "comment_count", "duration", "upload_date", "timestamp", "metadata_source")},
                          "analysis_error": f"{type(e).__name__}: {e}"})
 
     log("[4/6] report")

@@ -35,7 +35,7 @@ jobs:
       - name: Install Python packages
         run: |
           python -m pip install --quiet --upgrade pip
-          python -m pip install --quiet --upgrade yt-dlp pillow numpy opencv-python-headless scenedetect
+          python -m pip install --quiet pillow numpy opencv-python-headless scenedetect
 
       - name: Run channel study
         run: |
@@ -48,6 +48,24 @@ jobs:
           name: study-results
           path: |
             study/results
+            study_run.log
+          if-no-files-found: warn
+          retention-days: 7
+
+      - name: Upload small report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: study-report
+          path: |
+            study/results/report.md
+            study/results/report.json
+            study/results/summary.csv
+            study/results/listing.json
+            study/results/thumbs_contact.jpg
+            study/results/overviews
+            study/results/channel_avatar.jpg
+            study/results/channel_banner.jpg
             study_run.log
           if-no-files-found: warn
           retention-days: 7
