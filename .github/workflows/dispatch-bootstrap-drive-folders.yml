@@ -11,7 +11,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 3
     steps:
-      - name: Trigger bootstrap-drive-folders
+      - name: Dispatch bootstrap-drive-folders
         run: |
           set -o pipefail
           gh api repos/${{ github.repository }}/actions/workflows/bootstrap-drive-folders.yml/dispatches \
