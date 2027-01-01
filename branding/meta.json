@@ -1,0 +1,22 @@
+{
+  "brand": "Drama Pulse",
+  "tagline": "DAILY DRAMA SHORTS",
+  "generated_at": "2027-01-01T12:39:06Z",
+  "files": {
+    "banner": {
+      "path": "branding\\banner.jpg",
+      "size_bytes": 985993,
+      "dimensions": "2560x1440"
+    },
+    "watermark": {
+      "path": "branding\\watermark.png",
+      "size_bytes": 3094,
+      "dimensions": "300x300"
+    },
+    "avatar": {
+      "path": "branding\\avatar.png",
+      "size_bytes": 1074760,
+      "dimensions": "1024x1024"
+    }
+  }
+}

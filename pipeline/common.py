@@ -1,0 +1,72 @@
+"""Shared helpers for the Drama Shorts Studio pipeline."""
+from __future__ import annotations
+
+import base64
+import datetime as _dt
+import json
+import os
+import sys
+from pathlib import Path
+from zoneinfo import ZoneInfo
+
+ROOT = Path(__file__).resolve().parent.parent
+STATE_DIR = ROOT / "state"
+PROCESSED_FILE = STATE_DIR / "processed.json"
+QUOTA_FILE = STATE_DIR / "quota.json"
+SOURCES_FILE = ROOT / "pipeline" / "sources.json"
+STYLE_FILE = ROOT / "pipeline" / "style.json"
+BRANDING_DIR = ROOT / "branding"
+ASSETS_DIR = ROOT / "assets"
+
+
+def log(*a):
+    print(*a, flush=True)
+
+
+def read_json(path, default=None):
+    try:
+        with open(path, encoding="utf-8") as f:
+            return json.load(f)
+    except FileNotFoundError:
+        return default
+
+
+def write_json(path, data):
+    path = Path(path)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    tmp = path.with_suffix(path.suffix + ".tmp")
+    with open(tmp, "w", encoding="utf-8") as f:
+        json.dump(data, f, indent=2, ensure_ascii=False)
+        f.write("\n")
+    os.replace(tmp, path)
+
+
+def decode_env_json(name, required=False):
+    """Read a JSON secret from an env var. Accepts raw JSON or base64 JSON."""
+    raw = os.environ.get(name, "").strip()
+    if not raw:
+        if required:
+            raise RuntimeError(f"Missing env secret: {name}")
+        return None
+    if raw.startswith("{"):
+        return json.loads(raw)
+    return json.loads(base64.b64decode(raw).decode("utf-8"))
+
+
+def quota_day():
+    """YouTube quota resets at midnight Pacific Time."""
+    return _dt.datetime.now(ZoneInfo("America/Los_Angeles")).strftime("%Y-%m-%d")
+
+
+def utc_now():
+    return _dt.datetime.now(_dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+
+
+def run(cmd, cwd=None, timeout=1800, check=True, capture=True, env=None):
+    import subprocess
+    p = subprocess.run(cmd, cwd=cwd, timeout=timeout, env=env,
+                       capture_output=capture, text=True, encoding="utf-8", errors="replace")
+    if check and p.returncode != 0:
+        tail = ((p.stderr or "") + "\n" + (p.stdout or ""))[-2500:]
+        raise RuntimeError(f"Command failed ({p.returncode}): {' '.join(map(str, cmd[:8]))}\n{tail}")
+    return p

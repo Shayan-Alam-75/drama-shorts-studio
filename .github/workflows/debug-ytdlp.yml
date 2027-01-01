@@ -6,27 +6,92 @@ on:
 jobs:
   test:
     runs-on: ubuntu-latest
-    timeout-minutes: 8
+    timeout-minutes: 12
     steps:
-      - name: Install
+      - name: Install yt-dlp only
+        run: python -m pip install --quiet --upgrade yt-dlp
+
+      - name: Test yt-dlp clients
         run: |
-          sudo apt-get update -qq
-          sudo apt-get install -y -qq ffmpeg
-          python -m pip install --quiet --upgrade yt-dlp
-      - name: Test yt-dlp
+          python - <<'PY'
+          import subprocess, sys, json, time
+          vid="cnv8IvUlzvg"
+          url=f"https://www.youtube.com/shorts/{vid}"
+          for client in ["default","tv","web_safari","web_embedded","mweb","android","ios","android_vr","tv_simply","web_creator"]:
+              t=time.time()
+              p=subprocess.run([sys.executable,"-m","yt_dlp","-J","--skip-download","--no-warnings","--socket-timeout","15",
+                                "--extractor-args",f"youtube:player_client={client}",url],capture_output=True,text=True,timeout=70)
+              ok = p.returncode==0 and len(p.stdout)>2000
+              err=" | ".join([l for l in p.stderr.splitlines() if l.strip()][-2:])[:260]
+              print(f"CLIENT {client}: rc={p.returncode} out={len(p.stdout)} ok={ok} t={time.time()-t:.1f}s err={err}", flush=True)
+              if ok:
+                  open(f"meta_{client}.json","w",encoding="utf-8").write(p.stdout)
+          PY
+
+      - name: Test page + storyboard fetch
         run: |
-          set +e
-          echo "=== version ==="; yt-dlp --version
-          echo "=== flat listing ==="; timeout 60 yt-dlp --flat-playlist --print "%(id)s | %(title)s" "https://www.youtube.com/@kgf1edit/shorts" | head -20; echo "flat_exit=$?"
-          echo "=== metadata ==="; timeout 90 yt-dlp -J --no-warnings --skip-download "https://www.youtube.com/shorts/cnv8IvUlzvg" > meta.json 2> meta.err; echo "meta_exit=$?"; wc -c meta.json; tail -5 meta.err
-          echo "=== download 135 ==="; time timeout 120 yt-dlp -v -f "135+140/135/b" --merge-output-format mp4 -o test.mp4 "https://www.youtube.com/shorts/cnv8IvUlzvg" 2>&1 | tail -40; echo "dl_exit=${PIPESTATUS[0]}"; ls -la test.mp4 2>/dev/null
-      - name: Upload log
+          python - <<'PY'
+          import urllib.request, re, json
+          ua="Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36"
+          url="https://www.youtube.com/shorts/cnv8IvUlzvg"
+          req=urllib.request.Request(url,headers={"User-Agent":ua,"Accept-Language":"en-US,en;q=0.9"})
+          try:
+              html=urllib.request.urlopen(req,timeout=30).read().decode("utf-8","replace")
+              print("PAGE", len(html), "hasPlayerResponse", "ytInitialPlayerResponse" in html)
+              m=re.search(r"var ytInitialPlayerResponse = (\{.*?\});(?:var|</script>)", html, re.S)
+              print("PR_MATCH", bool(m))
+              if m:
+                  try:
+                      pr=json.loads(m.group(1))
+                      print("PR_KEYS", list(pr.keys())[:20])
+                      sb=pr.get("storyboards",{})
+                      print("STORYBOARDS", json.dumps(sb)[:1200])
+                      open("storyboards.json","w",encoding="utf-8").write(json.dumps(sb,indent=1))
+                  except Exception as e:
+                      print("PR_PARSE_ERR", e)
+              # try without player response: search for storyboard urls
+              urls=re.findall(r"https://i\.ytimg\.com/sb/[^\"'\\]+", html)
+              print("RAW_SB_URLS", len(urls), urls[:2])
+              # title / view count from initial data
+              print("TITLE_HIT", "Saba Qamar" in html)
+          except Exception as e:
+              print("PAGE_ERR", repr(e))
+          PY
+
+      - name: Test storyboard image download
+        run: |
+          python - <<'PY'
+          import json, urllib.request, os
+          if os.path.exists("storyboards.json"):
+              sb=json.load(open("storyboards.json"))
+              for board in sb.get("playerStoryboardSpecRenderer",{}).get("spec","").split("|")[:3]:
+                  print("SPEC", board[:200])
+              spec=sb.get("playerStoryboardSpecRenderer",{}).get("spec","")
+              if spec:
+                  parts=spec.split("|")
+                  base=parts[0]
+                  for i,lvl in enumerate(parts[1:]):
+                      lv=lvl.split("#")
+                      if len(lv)>=6:
+                          url=base.replace("$L",lv[0]).replace("$N",lv[3])+f"&sigh={sb['playerStoryboardSpecRenderer'].get('sigh','')}"
+                          print("TRY", i, url[:150])
+                          try:
+                              req=urllib.request.Request(url,headers={"User-Agent":"Mozilla/5.0"})
+                              data=urllib.request.urlopen(req,timeout=25).read()
+                              open(f"sb_{i}.jpg","wb").write(data)
+                              print("  OK", len(data))
+                          except Exception as e:
+                              print("  ERR", repr(e))
+          PY
+
+      - name: Upload debug logs
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: debug-log
+          name: debug-log2
           path: |
-            meta.json
-            meta.err
+            meta_*.json
+            storyboards.json
+            sb_*.jpg
           if-no-files-found: ignore
           retention-days: 1
