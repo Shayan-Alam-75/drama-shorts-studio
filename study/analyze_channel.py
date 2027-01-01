@@ -1165,5 +1165,4 @@ def main():
 
 
 if __name__ == "__main__":
-    import cv2  # imported late so --help works
     main()
