@@ -27,19 +27,19 @@ jobs:
         with:
           python-version: "3.12"
 
-      - name: Install system tools
+      - name: Check tools
         run: |
-          sudo apt-get update -qq
-          sudo apt-get install -y -qq ffmpeg tesseract-ocr tesseract-ocr-urd fonts-dejavu-core
+          ffmpeg -version | head -n 1
+          fc-list | grep -i dejavu | head -n 2 || true
 
       - name: Install Python packages
         run: |
           python -m pip install --quiet --upgrade pip
-          python -m pip install --quiet --upgrade yt-dlp pillow numpy opencv-python-headless scenedetect pytesseract
+          python -m pip install --quiet --upgrade yt-dlp pillow numpy opencv-python-headless scenedetect
 
       - name: Run channel study
         run: |
-          python -u study/analyze_channel.py --out study/results --work study_work 2>&1 | tee study_run.log
+          python -u study/analyze_channel.py --out study/results --work study_work --no-ocr 2>&1 | tee study_run.log
 
       - name: Upload study results
         if: always()

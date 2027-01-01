@@ -53,7 +53,7 @@ def run(cmd, timeout=600, check=False):
 
 
 def yt_dlp(*args, timeout=300):
-    return run([sys.executable, "-m", "yt_dlp", "--no-warnings", *args], timeout=timeout)
+    return run([sys.executable, "-m", "yt_dlp", "--no-warnings", "--socket-timeout", "20", "--retries", "2", *args], timeout=timeout)
 
 
 def http_get(url, timeout=40):
@@ -198,7 +198,7 @@ def download_video(vid, dest, retries=2):
     for attempt in range(retries):
         for extra in attempts:
             cmd = ["-o", str(dest), f"https://www.youtube.com/shorts/{vid}"]
-            p = yt_dlp(*extra, *cmd, timeout=420)
+            p = yt_dlp(*extra, *cmd, timeout=240)
             if p.returncode == 0 and dest.exists() and dest.stat().st_size > 200_000:
                 return True, "ok"
             last = (p.stderr or "")[-300:]
