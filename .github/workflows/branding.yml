@@ -6,7 +6,7 @@ on:
       apply:
         description: "Apply banner and watermark to the YouTube channel"
         type: boolean
-        default: true
+        default: false
 
 permissions:
   contents: write
