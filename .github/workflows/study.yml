@@ -4,11 +4,11 @@ on:
   workflow_dispatch:
   push:
     paths:
-      - "study/**"
+      - "study/analyze_channel.py"
       - ".github/workflows/study.yml"
 
 permissions:
-  contents: read
+  contents: write
 
 concurrency:
   group: study-inspiration
@@ -78,3 +78,19 @@ jobs:
             study_run.log
           if-no-files-found: warn
           retention-days: 7
+
+      - name: Publish text report to repo
+        if: always()
+        run: |
+          mkdir -p study/report
+          cp study/results/report.md study/report/report.md || true
+          cp study/results/summary.csv study/report/summary.csv || true
+          cp study/results/listing.json study/report/listing.json || true
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add study/report
+          if git diff --cached --quiet; then echo "no study report changes"; else
+            git commit -q -m "Update kgf1edit study report [skip ci]"
+            git pull --rebase --autostash origin main
+            git push
+          fi
