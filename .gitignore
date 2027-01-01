@@ -1,6 +1,24 @@
+# Secrets (never commit)
 .secrets/
+
+# Logs and temp outputs
+*.log
+drive_bootstrap.log
+drive_bootstrap_installed.log
+
+# Local-only bootstrap tooling (works locally; Actions uses workflows)
+pipeline/run_bootstrap_locally.sh
+pipeline/install_and_bootstrap.py
+pipeline/bootstrap_drive.py
+
+# Scratch notes
+README.drive_next.md
+
+# Generated branding in-repo (keep text-only; media goes to Drive only)
+# (branding/ is committed intentionally by the workflow; do not blanket-ignore it)
+
+# Python bytecode
 __pycache__/
 *.pyc
-study_work/
-out/
-.pytest_cache/
+*.pyo
+
