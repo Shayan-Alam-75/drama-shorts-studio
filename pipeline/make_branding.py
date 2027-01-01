@@ -354,7 +354,9 @@ def main():
         write_json(BRANDING_DIR / "meta.json", meta)
         log("DRIVE_LINKS=" + json.dumps(links))
     except Exception as e:  # noqa: BLE001
-        log("drive upload skipped:", str(e)[:250])
+        body = getattr(e, "content", b"")
+        body_txt = body.decode("utf-8", "replace")[:1200] if isinstance(body, (bytes, bytearray)) else str(body)[:1200]
+        log("drive upload skipped:", str(e)[:600], body_txt)
 
     log("AVATAR_PATH=" + str(avatar))
     log("BANNER_PATH=" + str(banner))
