@@ -1,0 +1,9 @@
+{
+  "version": 1,
+  "notes": [
+    "Put source clips in the Google Drive folder drama-shorts-studio/incoming.",
+    "Optional sidecar JSON with the same base name can set: drama, caption, tags, hashtags, emoji, credit, start, clip_duration, focus_x, focus_y.",
+    "Manifest entries here are a fallback/supplement. A YouTube page URL is not supported because YouTube media streams are blocked from GitHub runners."
+  ],
+  "items": []
+}

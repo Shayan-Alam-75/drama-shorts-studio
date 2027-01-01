@@ -1,0 +1,102 @@
+name: daily-shorts
+
+on:
+  schedule:
+    - cron: "0 14 * * *"  # 19:00 Pakistan time
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "Render only (no upload, no state change)"
+        type: boolean
+        default: false
+      synthetic_test:
+        description: "Render a synthetic test clip (no upload)"
+        type: boolean
+        default: false
+      max_uploads:
+        description: "Max uploads this run"
+        type: string
+        default: "1"
+      privacy:
+        description: "Upload privacy"
+        type: choice
+        options: ["public", "unlisted", "private"]
+        default: "public"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: daily-shorts
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install ffmpeg
+        run: |
+          if ! command -v ffmpeg >/dev/null; then
+            sudo apt-get update -qq
+            sudo apt-get install -y -qq ffmpeg
+          fi
+          ffmpeg -version | head -n 1
+
+      - name: Install Python packages
+        run: |
+          python -m pip install --quiet --upgrade pip
+          python -m pip install --quiet -r pipeline/requirements.txt
+
+      - name: Run pipeline
+        env:
+          YT_OAUTH_JSON: ${{ secrets.YT_OAUTH_JSON }}
+          YT_CLIENT_SECRET_JSON: ${{ secrets.YT_CLIENT_SECRET_JSON }}
+          DRIVE_JSON: ${{ secrets.DRIVE_JSON }}
+          CHANNEL_NAME: ${{ vars.CHANNEL_NAME || 'Drama Pulse' }}
+          CHANNEL_TAGLINE: ${{ vars.CHANNEL_TAGLINE || 'DAILY DRAMA SHORTS' }}
+          DRY_RUN: ${{ github.event.inputs.dry_run || 'false' }}
+          SYNTHETIC_TEST: ${{ github.event.inputs.synthetic_test || 'false' }}
+          MAX_UPLOADS: ${{ github.event.inputs.max_uploads || '1' }}
+          PRIVACY: ${{ github.event.inputs.privacy || 'public' }}
+        run: |
+          set -o pipefail
+          ARGS="--max-uploads $MAX_UPLOADS --privacy $PRIVACY"
+          if [ "$DRY_RUN" = "true" ]; then ARGS="$ARGS --dry-run"; fi
+          if [ "$SYNTHETIC_TEST" = "true" ]; then ARGS="$ARGS --synthetic-test"; fi
+          python -u pipeline/daily.py $ARGS 2>&1 | tee run.log
+
+      - name: Upload artifacts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: daily-shorts-output
+          path: |
+            out/artifact
+            run.log
+          if-no-files-found: warn
+          retention-days: 7
+
+      - name: Commit state
+        if: always() && !inputs.dry_run && !inputs.synthetic_test
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add state
+          if git diff --cached --quiet; then
+            echo "No state changes"
+          else
+            git commit -q -m "Update pipeline state [skip ci]"
+            git pull --rebase --autostash origin main
+            git push
+          fi

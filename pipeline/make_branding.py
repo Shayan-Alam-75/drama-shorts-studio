@@ -335,6 +335,27 @@ def main():
             "applied_at": utc_now(),
         }
         write_json(BRANDING_DIR / "meta.json", meta)
+
+    # Mirror branding assets to the shared Drive branding folder for easy access.
+    try:
+        from pipeline.config import DRIVE_BRANDING_FOLDER_ID
+        from pipeline.drive import build_drive, upload_or_replace
+        drive = build_drive()
+        links = {}
+        for key, fname, mime in (
+            ("banner", "banner.jpg", "image/jpeg"),
+            ("watermark", "watermark.png", "image/png"),
+            ("avatar", "avatar.png", "image/png"),
+        ):
+            resp = upload_or_replace(drive, BRANDING_DIR / fname, DRIVE_BRANDING_FOLDER_ID,
+                                     name=fname, mimetype=mime)
+            links[key] = resp.get("webViewLink")
+        meta["drive"] = links
+        write_json(BRANDING_DIR / "meta.json", meta)
+        log("DRIVE_LINKS=" + json.dumps(links))
+    except Exception as e:  # noqa: BLE001
+        log("drive upload skipped:", str(e)[:250])
+
     log("AVATAR_PATH=" + str(avatar))
     log("BANNER_PATH=" + str(banner))
     log("WATERMARK_PATH=" + str(watermark))

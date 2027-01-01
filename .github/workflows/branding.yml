@@ -1,0 +1,78 @@
+name: branding
+
+on:
+  workflow_dispatch:
+    inputs:
+      apply:
+        description: "Apply banner and watermark to the YouTube channel"
+        type: boolean
+        default: true
+
+permissions:
+  contents: write
+
+concurrency:
+  group: branding
+  cancel-in-progress: false
+
+jobs:
+  branding:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install Python packages
+        run: |
+          python -m pip install --quiet --upgrade pip
+          python -m pip install --quiet -r pipeline/requirements.txt
+
+      - name: Generate and apply branding
+        env:
+          YT_OAUTH_JSON: ${{ secrets.YT_OAUTH_JSON }}
+          YT_CLIENT_SECRET_JSON: ${{ secrets.YT_CLIENT_SECRET_JSON }}
+          DRIVE_JSON: ${{ secrets.DRIVE_JSON }}
+          CHANNEL_NAME: ${{ vars.CHANNEL_NAME || 'Drama Pulse' }}
+          CHANNEL_TAGLINE: ${{ vars.CHANNEL_TAGLINE || 'DAILY DRAMA SHORTS' }}
+          APPLY: ${{ github.event.inputs.apply || 'false' }}
+        run: |
+          set -o pipefail
+          ARGS=""
+          if [ "$APPLY" = "true" ] && [ -n "$YT_OAUTH_JSON" ]; then ARGS="$ARGS --apply"; fi
+          python -u pipeline/make_branding.py $ARGS 2>&1 | tee branding.log
+
+      - name: Upload branding artifact
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: branding-assets
+          path: |
+            branding/banner.jpg
+            branding/avatar.png
+            branding/watermark.png
+            branding/meta.json
+            branding.log
+          if-no-files-found: warn
+          retention-days: 14
+
+      - name: Commit generated branding
+        if: always()
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add branding
+          if git diff --cached --quiet; then
+            echo "No branding changes"
+          else
+            git commit -q -m "Update branding assets [skip ci]"
+            git pull --rebase --autostash origin main
+            git push
+          fi

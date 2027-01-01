@@ -104,7 +104,6 @@ def upload_video(youtube, video_path, thumbnail_path, title, description, tags, 
         "status": {
             "privacyStatus": privacy,
             "selfDeclaredMadeForKids": False,
-            "madeForKids": False,
             "embeddable": True,
             "license": "youtube",
         },

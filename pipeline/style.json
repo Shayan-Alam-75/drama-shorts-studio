@@ -1,0 +1,38 @@
+{
+  "width": 1080,
+  "height": 1920,
+  "fps": 30,
+  "content": {
+    "width": 1080,
+    "height": 1440,
+    "top": 240,
+    "bottom": 240,
+    "focus_x": 0.5,
+    "focus_y": 0.5
+  },
+  "target_duration": 85,
+  "min_duration": 12,
+  "max_duration": 140,
+  "crf": 20,
+  "grade": {
+    "denoise": true,
+    "contrast": 1.05,
+    "saturation": 1.06,
+    "brightness": 0.0,
+    "sharpen": 0.4,
+    "warmth": 0.03
+  },
+  "brand_overlay": {
+    "x": 54,
+    "y": 68,
+    "fontsize": 48,
+    "tagline_size": 22
+  },
+  "audio": {
+    "lufs": -14,
+    "true_peak": -1.5,
+    "lra": 11,
+    "sample_rate": 48000,
+    "bitrate": "192k"
+  }
+}
