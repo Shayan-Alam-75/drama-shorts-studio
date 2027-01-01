@@ -1,0 +1,23 @@
+name: dispatch-bootstrap-drive-folders
+
+on:
+  workflow_dispatch:
+
+permissions:
+  actions: write
+  contents: read
+
+jobs:
+  dispatch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Trigger bootstrap-drive-folders in the repo
+        run: |
+          set -o pipefail
+          gh api repos/${{ github.repository }}/actions/workflows/bootstrap-drive-folders.yml/dispatches \
+            --method post \
+            -f ref=main \
+            -f inputs='{"yt_shared_folder_id":"11HbBckyD5wLFKKNcRW1QkGzuXV2oT6ku"}'
+        env:
+          GH_TOKEN: ${{ secrets.PAT }}
