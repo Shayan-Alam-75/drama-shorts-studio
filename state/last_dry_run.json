@@ -1,0 +1,14 @@
+{
+  "at": "2027-01-02T14:23:26Z",
+  "status": "failed",
+  "tried": [
+    "archive:mpth-ep21-scene1"
+  ],
+  "failed": [
+    {
+      "key": "archive:mpth-ep21-scene1",
+      "error": "FileNotFoundError: [Errno 2] No such file or directory: '/home/runner/work/drama-shorts-studio/drama-shorts-studio/out/src/Mere_Paas_Tum_Ho_Episode_21.mp4'"
+    }
+  ],
+  "drive_error": "RuntimeError: Secret DRIVE_JSON is not valid base64 JSON: 'utf-8' codec can't decode byte 0xf2 in position 4: invalid continuation byte; len=47 head='DRI'"
+}
