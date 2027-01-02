@@ -175,13 +175,13 @@ def main():
     quota = _load_quota()
     failed = _load_failed()
     drive = None
+    drive_error = ""
     try:
         drive = build_drive()
         log("[drive] service account ready")
     except Exception as e:  # noqa: BLE001
-        if not is_dry:
-            raise
-        log("[warn] drive unavailable in dry run:", str(e)[:200])
+        drive_error = f"{type(e).__name__}: {e}"[:300]
+        log("[warn] drive unavailable, continuing without Drive:", drive_error)
 
     candidates = discover_sources(drive)
     log(f"[sources] discovered {len(candidates)} candidate(s)")
@@ -210,7 +210,7 @@ def main():
             return
 
     if is_dry:
-        dry = {"at": utc_now(), "status": "no_sources", "tried": [], "failed": []}
+        dry = {"at": utc_now(), "status": "no_sources", "tried": [], "failed": [], "drive_error": drive_error}
         if not ready:
             write_json(ART / "summary.json", {"status": "no_sources", "dry_run": True})
             write_json(STATE_DIR / "last_dry_run.json", dry)
@@ -373,7 +373,8 @@ def main():
                 except OSError:
                     pass
 
-    processed["last_run"] = {"at": utc_now(), "uploads_done": uploads_done, "privacy": args.privacy}
+    processed["last_run"] = {"at": utc_now(), "uploads_done": uploads_done, "privacy": args.privacy,
+                             "drive_error": drive_error}
     _write_state(processed, quota)
     _mirror_state_drive(drive, processed, quota)
     summary["quota_after"] = quota
