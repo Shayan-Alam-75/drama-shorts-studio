@@ -48,8 +48,6 @@ def parse_filename(name):
     drama = "Pakistani Drama"
     if " - " in caption:
         drama, caption = caption.split(" - ", 1)
-    elif caption.lower().endswith("best scene"):
-        pass
     lines = [s.strip() for s in re.split(r"\s*\|\s*", caption) if s.strip()]
     title = lines[0] if lines else caption
     return {
@@ -76,11 +74,12 @@ def discover_sources(drive, manifest=None):
     manifest = manifest if manifest is not None else load_manifest()
     candidates = []
 
-    try:
-        files = list_folder(drive, DRIVE_INCOMING_FOLDER_ID)
-    except Exception as e:  # noqa: BLE001
-        log("[sources] drive listing failed, continuing with manifest:", str(e)[:250])
-        files = []
+    files = []
+    if drive is not None:
+        try:
+            files = list_folder(drive, DRIVE_INCOMING_FOLDER_ID)
+        except Exception as e:  # noqa: BLE001
+            log("[sources] drive listing failed, continuing with manifest:", str(e)[:250])
 
     sidecars = {}
     for f in files:
@@ -129,7 +128,6 @@ def discover_sources(drive, manifest=None):
         _normalize_common(it, it.get("name"))
         candidates.append(it)
 
-    # dedupe by key
     seen, out = set(), []
     for it in candidates:
         if it["key"] in seen:
@@ -142,6 +140,7 @@ def discover_sources(drive, manifest=None):
 def fetch_source(drive, item, dest):
     """Download a candidate clip to dest. Returns Path."""
     dest = Path(dest)
+    dest.parent.mkdir(parents=True, exist_ok=True)
     kind = item.get("source_type")
     if kind == "drive_file":
         log(f"[source] downloading Drive file {item.get('name')} ({item['file_id']})")
@@ -162,5 +161,6 @@ def fetch_source(drive, item, dest):
                 for chunk in r.iter_content(1024 * 512):
                     if chunk:
                         fh.write(chunk)
+        log(f"[source] downloaded {dest.stat().st_size / 1048576:.1f} MB")
         return dest
     raise RuntimeError(f"Unsupported source_type: {kind}")
