@@ -63,7 +63,7 @@ jobs:
           python -m pip install --quiet -r pipeline/requirements.txt
 
       - name: Print avatar note
-        run: echo "Channel avatar: upload branding/avatar.png (Mithu) once in YouTube Studio."
+        run: echo "Upload branding/avatar.png once in YouTube Studio to set the Mithu avatar."
 
       - name: Run pipeline
         env:
