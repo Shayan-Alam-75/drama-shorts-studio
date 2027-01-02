@@ -1,8 +1,61 @@
 {
   "version": 1,
-  "items": {},
+  "items": {
+    "archive:ishq-murshid-ep13-scene1": {
+      "status": "uploaded",
+      "attempts": 1,
+      "key": "archive:ishq-murshid-ep13-scene1",
+      "source_name": "Ishq Murshid Episode 13",
+      "source_type": "url",
+      "file_id": null,
+      "drama": "Ishq Murshid",
+      "caption": "Ishq Murshid Best Scene",
+      "title": "Ishq Murshid Best Scene 🤠🤣 | DRAMA PULSE | #ishqmurshid #pakistanidrama #foryou #viralvideo #shorts",
+      "video_id": "vaJjROTCELg",
+      "url": "https://www.youtube.com/shorts/vaJjROTCELg",
+      "watch_url": "https://www.youtube.com/watch?v=vaJjROTCELg",
+      "privacy": "public",
+      "thumbnail_set": false,
+      "thumbnail_error": "HTTP 403 forbidden",
+      "uploaded_at": "2027-01-02T18:15:22Z",
+      "render": {
+        "video": {
+          "width": 1080,
+          "height": 1920,
+          "fps": 30.0,
+          "duration": 45.0,
+          "vcodec": "h264",
+          "acodec": "aac",
+          "has_audio": true,
+          "has_video": true,
+          "bit_rate": "3882347",
+          "size_bytes": 21838207
+        },
+        "source": {
+          "width": 1920,
+          "height": 1080,
+          "fps": 25.0,
+          "duration": 2037.53,
+          "vcodec": "h264",
+          "acodec": "aac",
+          "has_audio": true,
+          "has_video": true,
+          "bit_rate": "1990858",
+          "size_bytes": 507053662
+        },
+        "clip_start": 300.0,
+        "clip_duration": 45.0,
+        "audio_mean_db": -16.4,
+        "validation": "ok",
+        "speed": 1.03,
+        "mirror": true,
+        "zoom": 1.05,
+        "max_duration_cap": 58.0
+      }
+    }
+  },
   "last_run": {
-    "at": "2027-01-02T17:15:11Z",
+    "at": "2027-01-02T18:15:22Z",
     "uploads_done": 1,
     "privacy": "public",
     "drive_error": "RuntimeError: Secret DRIVE_JSON is not valid base64 JSON: 'utf-8' codec can't decode byte 0xf2 in position 4: invalid continuation byte; len=47 head='DRI'"

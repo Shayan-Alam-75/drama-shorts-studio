@@ -1,7 +1,7 @@
 {
   "day": "2027-01-02",
-  "used_units": 3350,
-  "uploads": 2,
+  "used_units": 5025,
+  "uploads": 3,
   "operations": [
     {
       "at": "2027-01-02T14:35:03Z",
@@ -16,6 +16,14 @@
       "op": "upload",
       "video_id": "a3AvcujrD2o",
       "title": "Mere Paas Tum Ho Best Scene 🤠🤣 | DRAMA PULSE | #merepaastumho #pakistanidrama #foryou #viralvideo",
+      "estimated_units": 1675,
+      "thumbnail_set": false
+    },
+    {
+      "at": "2027-01-02T18:15:22Z",
+      "op": "upload",
+      "video_id": "vaJjROTCELg",
+      "title": "Ishq Murshid Best Scene 🤠🤣 | DRAMA PULSE | #ishqmurshid #pakistanidrama #foryou #viralvideo #shorts",
       "estimated_units": 1675,
       "thumbnail_set": false
     }
