@@ -1,6 +1,15 @@
 {
-  "day": "",
-  "used_units": 0,
-  "uploads": 0,
-  "operations": []
+  "day": "2027-01-02",
+  "used_units": 1675,
+  "uploads": 1,
+  "operations": [
+    {
+      "at": "2027-01-02T14:35:03Z",
+      "op": "upload",
+      "video_id": "pql_SwjaorI",
+      "title": "Mere Paas Tum Ho Best Scene 🤠🤣 | DRAMA PULSE | #merepaastumho #ayezakhan #humtv #foryou #viralvideo",
+      "estimated_units": 1675,
+      "thumbnail_set": false
+    }
+  ]
 }
