@@ -1,7 +1,7 @@
 {
   "day": "2027-01-02",
-  "used_units": 5025,
-  "uploads": 3,
+  "used_units": 6700,
+  "uploads": 4,
   "operations": [
     {
       "at": "2027-01-02T14:35:03Z",
@@ -24,6 +24,14 @@
       "op": "upload",
       "video_id": "vaJjROTCELg",
       "title": "Ishq Murshid Best Scene 🤠🤣 | DRAMA PULSE | #ishqmurshid #pakistanidrama #foryou #viralvideo #shorts",
+      "estimated_units": 1675,
+      "thumbnail_set": false
+    },
+    {
+      "at": "2027-01-02T18:55:35Z",
+      "op": "upload",
+      "video_id": "6SPz_jVgYk4",
+      "title": "Say Bismillah Before You Eat 🤲✨ | MITHU | #sunnah #islamicreminder #halal #dailyreminder #foryou",
       "estimated_units": 1675,
       "thumbnail_set": false
     }

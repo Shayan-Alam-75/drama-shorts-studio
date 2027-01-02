@@ -1,8 +1,58 @@
 {
   "version": 1,
-  "items": {},
+  "items": {
+    "mascot:sunnah-01": {
+      "status": "uploaded",
+      "attempts": 1,
+      "key": "mascot:sunnah-01",
+      "source_name": "Mithu 01 - Bismillah Before Eating",
+      "source_type": "mascot",
+      "file_id": null,
+      "drama": "Sunnah Reminder",
+      "caption": "Say Bismillah Before You Eat",
+      "title": "Say Bismillah Before You Eat 🤲✨ | MITHU | #sunnah #islamicreminder #halal #dailyreminder #foryou",
+      "video_id": "6SPz_jVgYk4",
+      "url": "https://www.youtube.com/shorts/6SPz_jVgYk4",
+      "watch_url": "https://www.youtube.com/watch?v=6SPz_jVgYk4",
+      "privacy": "public",
+      "thumbnail_set": false,
+      "thumbnail_error": "HTTP 403 forbidden",
+      "uploaded_at": "2027-01-02T18:55:35Z",
+      "render": {
+        "video": {
+          "width": 1080,
+          "height": 1920,
+          "fps": 30.0,
+          "duration": 21.48,
+          "vcodec": "h264",
+          "acodec": "aac",
+          "has_audio": true,
+          "has_video": true,
+          "bit_rate": "810799",
+          "size_bytes": 2176591
+        },
+        "source": {
+          "kind": "generated",
+          "mascot": "mithu",
+          "width": 1080,
+          "height": 1920,
+          "fps": 30,
+          "duration": 21.48
+        },
+        "clip_start": 0.0,
+        "clip_duration": 21.48,
+        "audio_mean_db": -19.1,
+        "validation": "ok",
+        "max_duration_cap": 58.0,
+        "mascot": "Mithu",
+        "segments": 4,
+        "voice": "ur-PK-UzmaNeural (edge-tts, fallback gTTS)",
+        "music": "none"
+      }
+    }
+  },
   "last_run": {
-    "at": "2027-01-02T18:15:22Z",
+    "at": "2027-01-02T18:55:35Z",
     "uploads_done": 1,
     "privacy": "public",
     "drive_error": "RuntimeError: Secret DRIVE_JSON is not valid base64 JSON: 'utf-8' codec can't decode byte 0xf2 in position 4: invalid continuation byte; len=47 head='DRI'"
