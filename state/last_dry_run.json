@@ -1,59 +1,61 @@
 {
-  "at": "2027-01-02T17:18:11Z",
+  "at": "2027-01-02T18:49:23Z",
   "status": "ok",
   "tried": [
-    "archive:ishq-murshid-ep13-scene1"
+    "mascot:sunnah-01"
   ],
   "failed": [],
   "drive_error": "RuntimeError: Secret DRIVE_JSON is not valid base64 JSON: 'utf-8' codec can't decode byte 0xf2 in position 4: invalid continuation byte; len=47 head='DRI'",
-  "key": "archive:ishq-murshid-ep13-scene1",
-  "title": "Ishq Murshid Best Scene 🤠🤣 | DRAMA PULSE | #ishqmurshid #pakistanidrama #foryou #viralvideo #shorts",
-  "description": "Ishq Murshid Best Scene 🤠🤣 | DRAMA PULSE | #ishqmurshid #pakistanidrama #foryou #viralvideo #shorts\n\nIshq Murshid best scene in Roman Urdu. Daily drama shorts from Drama Pulse.\n\n#ishqmurshid #pakistanidrama #foryou #viralvideo #viralshorts #shorts\n\nCredit: Ishq Murshid (HUM TV); all rights belong to the original channel and producers.",
+  "key": "mascot:sunnah-01",
+  "title": "Say Bismillah Before You Eat 🤲✨ | MITHU | #sunnah #islamicreminder #halal #dailyreminder #foryou",
+  "description": "Say Bismillah Before You Eat 🤲✨ | MITHU | #sunnah #islamicreminder #halal #dailyreminder #foryou\n\nOne sunnah a day with Mithu. Halal, no music, original animation from Mithu.\n\n#sunnah #islamicreminder #halal #dailyreminder #ramadanprep #foryou #shorts\n\nSource: Sunan Abu Dawud 3767, Jami at-Tirmidhi 1858.\n\nFollow for a new reminder every day.",
   "tags": [
-    "pakistani drama",
-    "Ishq Murshid",
-    "drama shorts",
-    "pakistani drama shorts",
-    "best scene",
-    "viral shorts",
+    "islamic reminder",
+    "sunnah",
+    "daily sunnah",
+    "halal",
+    "daily reminder",
+    "islamic shorts",
+    "muslim reminder",
+    "quran",
+    "hadith",
     "foryou",
-    "Drama Pulse",
-    "bilal abbas",
-    "durefishan saleem"
+    "Mithu",
+    "bismillah",
+    "eating sunnah",
+    "sunnah of eating",
+    "abu dawud 3767"
   ],
   "render": {
     "video": {
       "width": 1080,
       "height": 1920,
       "fps": 30.0,
-      "duration": 45.0,
+      "duration": 21.48,
       "vcodec": "h264",
       "acodec": "aac",
       "has_audio": true,
       "has_video": true,
-      "bit_rate": "3883462",
-      "size_bytes": 21844475
+      "bit_rate": "810381",
+      "size_bytes": 2175469
     },
     "source": {
-      "width": 1920,
-      "height": 1080,
-      "fps": 25.0,
-      "duration": 2037.53,
-      "vcodec": "h264",
-      "acodec": "aac",
-      "has_audio": true,
-      "has_video": true,
-      "bit_rate": "1990858",
-      "size_bytes": 507053662
+      "kind": "generated",
+      "mascot": "mithu",
+      "width": 1080,
+      "height": 1920,
+      "fps": 30,
+      "duration": 21.48
     },
-    "clip_start": 300.0,
-    "clip_duration": 45.0,
-    "audio_mean_db": -16.4,
+    "clip_start": 0.0,
+    "clip_duration": 21.48,
+    "audio_mean_db": -19.1,
     "validation": "ok",
-    "speed": 1.03,
-    "mirror": true,
-    "zoom": 1.05,
-    "max_duration_cap": 58.0
+    "max_duration_cap": 58.0,
+    "mascot": "Mithu",
+    "segments": 4,
+    "voice": "ur-PK-UzmaNeural (edge-tts, fallback gTTS)",
+    "music": "none"
   },
-  "source": "Ishq Murshid Episode 13"
+  "source": "Mithu 01 - Bismillah Before Eating"
 }
