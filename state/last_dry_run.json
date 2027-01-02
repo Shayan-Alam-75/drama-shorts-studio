@@ -1,14 +1,14 @@
 {
-  "at": "2027-01-02T14:26:11Z",
+  "at": "2027-01-02T17:08:44Z",
   "status": "ok",
   "tried": [
-    "archive:mpth-ep21-scene1"
+    "archive:mpth-ep21-scene1-v2"
   ],
   "failed": [],
   "drive_error": "RuntimeError: Secret DRIVE_JSON is not valid base64 JSON: 'utf-8' codec can't decode byte 0xf2 in position 4: invalid continuation byte; len=47 head='DRI'",
-  "key": "archive:mpth-ep21-scene1",
-  "title": "Mere Paas Tum Ho Best Scene 🤠🤣 | DRAMA PULSE | #merepaastumho #ayezakhan #humtv #foryou #viralvideo",
-  "description": "Mere Paas Tum Ho Best Scene 🤠🤣 | DRAMA PULSE | #merepaastumho #ayezakhan #humtv #foryou #viralvideo\n\nMere Paas Tum Ho best scene in Roman Urdu. Daily drama shorts from Drama Pulse.\n\n#merepaastumho #ayezakhan #humtv #foryou #viralvideo #pakistanidrama #viralshorts #shorts\n\nCredit: Mere Paas Tum Ho (HUM TV); all rights belong to the original channel and producers.",
+  "key": "archive:mpth-ep21-scene1-v2",
+  "title": "Mere Paas Tum Ho Best Scene 🤠🤣 | DRAMA PULSE | #merepaastumho #pakistanidrama #foryou #viralvideo",
+  "description": "Mere Paas Tum Ho Best Scene 🤠🤣 | DRAMA PULSE | #merepaastumho #pakistanidrama #foryou #viralvideo\n\nMere Paas Tum Ho best scene in Roman Urdu. Daily drama shorts from Drama Pulse.\n\n#merepaastumho #pakistanidrama #foryou #viralvideo #viralshorts #shorts\n\nCredit: Mere Paas Tum Ho (HUM TV); all rights belong to the original channel and producers.",
   "tags": [
     "pakistani drama",
     "Mere Paas Tum Ho",
@@ -26,13 +26,13 @@
       "width": 1080,
       "height": 1920,
       "fps": 30.0,
-      "duration": 85.0,
+      "duration": 50.0,
       "vcodec": "h264",
       "acodec": "aac",
       "has_audio": true,
       "has_video": true,
-      "bit_rate": "2233762",
-      "size_bytes": 23733730
+      "bit_rate": "2186437",
+      "size_bytes": 13665233
     },
     "source": {
       "width": 1280,
@@ -47,9 +47,13 @@
       "size_bytes": 240933572
     },
     "clip_start": 1200.0,
-    "clip_duration": 85.0,
-    "audio_mean_db": -17.0,
-    "validation": "ok"
+    "clip_duration": 50.0,
+    "audio_mean_db": -17.5,
+    "validation": "ok",
+    "speed": 1.03,
+    "mirror": true,
+    "zoom": 1.05,
+    "max_duration_cap": 58.0
   },
   "source": "Mere Paas Tum Ho Episode 21"
 }
