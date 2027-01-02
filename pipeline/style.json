@@ -32,7 +32,7 @@
     "tagline_size": 20
   },
   "caption_overlay": {
-    "enabled": true,
+    "enabled": false,
     "y": 1490,
     "fontsize": 52,
     "start": 0.3,
