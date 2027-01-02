@@ -24,7 +24,7 @@
     },
     {
       "key": "archive:mpth-ep21-scene1-v2",
-      "enabled": true,
+      "enabled": false,
       "name": "Mere Paas Tum Ho Episode 21",
       "source_type": "url",
       "url": "https://archive.org/download/meraypaastumhoepisode21ayezakhanhumayunsaeedtoppakistanidramayoutube/Meray%20Paas%20Tum%20Ho%20Episode%2021%20-%20Ayeza%20Khan%20-%20Humayun%20Saeed%20-%20Top%20Pakistani%20Drama%20-%20YouTube.mkv",
@@ -37,6 +37,22 @@
       "start": 1200,
       "clip_duration": 50,
       "credit": "Mere Paas Tum Ho (HUM TV); all rights belong to the original channel and producers."
+    },
+    {
+      "key": "archive:ishq-murshid-ep13-scene1",
+      "enabled": true,
+      "name": "Ishq Murshid Episode 13",
+      "source_type": "url",
+      "url": "https://archive.org/download/ishq-murshid-pakistan-drama_202610/Ishq%20Murshid%20%E2%80%93%20Volume%203%20(Episodes%2012%E2%80%9318)/Ishq%20Murshid%20Episode%2013.ia.mp4",
+      "drama": "Ishq Murshid",
+      "caption": "Ishq Murshid Best Scene",
+      "hook": "Ishq Murshid Best Scene",
+      "emoji": "🤠🤣",
+      "tags": ["ishq murshid", "bilal abbas", "durefishan saleem", "pakistani drama"],
+      "hashtags": ["#ishqmurshid", "#pakistanidrama", "#foryou", "#viralvideo"],
+      "start": 300,
+      "clip_duration": 45,
+      "credit": "Ishq Murshid (HUM TV); all rights belong to the original channel and producers."
     }
   ]
 }
