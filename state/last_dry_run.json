@@ -1,59 +1,59 @@
 {
-  "at": "2027-01-02T17:08:44Z",
+  "at": "2027-01-02T17:18:11Z",
   "status": "ok",
   "tried": [
-    "archive:mpth-ep21-scene1-v2"
+    "archive:ishq-murshid-ep13-scene1"
   ],
   "failed": [],
   "drive_error": "RuntimeError: Secret DRIVE_JSON is not valid base64 JSON: 'utf-8' codec can't decode byte 0xf2 in position 4: invalid continuation byte; len=47 head='DRI'",
-  "key": "archive:mpth-ep21-scene1-v2",
-  "title": "Mere Paas Tum Ho Best Scene 🤠🤣 | DRAMA PULSE | #merepaastumho #pakistanidrama #foryou #viralvideo",
-  "description": "Mere Paas Tum Ho Best Scene 🤠🤣 | DRAMA PULSE | #merepaastumho #pakistanidrama #foryou #viralvideo\n\nMere Paas Tum Ho best scene in Roman Urdu. Daily drama shorts from Drama Pulse.\n\n#merepaastumho #pakistanidrama #foryou #viralvideo #viralshorts #shorts\n\nCredit: Mere Paas Tum Ho (HUM TV); all rights belong to the original channel and producers.",
+  "key": "archive:ishq-murshid-ep13-scene1",
+  "title": "Ishq Murshid Best Scene 🤠🤣 | DRAMA PULSE | #ishqmurshid #pakistanidrama #foryou #viralvideo #shorts",
+  "description": "Ishq Murshid Best Scene 🤠🤣 | DRAMA PULSE | #ishqmurshid #pakistanidrama #foryou #viralvideo #shorts\n\nIshq Murshid best scene in Roman Urdu. Daily drama shorts from Drama Pulse.\n\n#ishqmurshid #pakistanidrama #foryou #viralvideo #viralshorts #shorts\n\nCredit: Ishq Murshid (HUM TV); all rights belong to the original channel and producers.",
   "tags": [
     "pakistani drama",
-    "Mere Paas Tum Ho",
+    "Ishq Murshid",
     "drama shorts",
     "pakistani drama shorts",
     "best scene",
     "viral shorts",
     "foryou",
     "Drama Pulse",
-    "ayezakhan",
-    "humayun saeed"
+    "bilal abbas",
+    "durefishan saleem"
   ],
   "render": {
     "video": {
       "width": 1080,
       "height": 1920,
       "fps": 30.0,
-      "duration": 50.0,
+      "duration": 45.0,
       "vcodec": "h264",
       "acodec": "aac",
       "has_audio": true,
       "has_video": true,
-      "bit_rate": "2186437",
-      "size_bytes": 13665233
+      "bit_rate": "3883462",
+      "size_bytes": 21844475
     },
     "source": {
-      "width": 1280,
-      "height": 720,
+      "width": 1920,
+      "height": 1080,
       "fps": 25.0,
-      "duration": 2475.9,
-      "vcodec": "av1",
-      "acodec": "opus",
+      "duration": 2037.53,
+      "vcodec": "h264",
+      "acodec": "aac",
       "has_audio": true,
       "has_video": true,
-      "bit_rate": "778491",
-      "size_bytes": 240933572
+      "bit_rate": "1990858",
+      "size_bytes": 507053662
     },
-    "clip_start": 1200.0,
-    "clip_duration": 50.0,
-    "audio_mean_db": -17.5,
+    "clip_start": 300.0,
+    "clip_duration": 45.0,
+    "audio_mean_db": -16.4,
     "validation": "ok",
     "speed": 1.03,
     "mirror": true,
     "zoom": 1.05,
     "max_duration_cap": 58.0
   },
-  "source": "Mere Paas Tum Ho Episode 21"
+  "source": "Ishq Murshid Episode 13"
 }
