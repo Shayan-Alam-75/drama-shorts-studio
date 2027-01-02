@@ -2,7 +2,7 @@ name: daily-shorts
 
 on:
   schedule:
-    - cron: "0 14 * * *"  # 19:00 Pakistan time
+    - cron: "30 4 * * *"  # 09:30 Pakistan time
   workflow_dispatch:
     inputs:
       dry_run:
