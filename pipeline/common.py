@@ -6,6 +6,7 @@ import datetime as _dt
 import json
 import os
 import sys
+import urllib.parse
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
@@ -51,21 +52,43 @@ def _decode_b64(raw):
 
 def decode_env_json(name, required=False):
     """Read a JSON secret from an env var. Accepts raw JSON or base64 JSON (any padding)."""
-    raw = os.environ.get(name, "").strip()
+    raw = os.environ.get(name, "").strip().lstrip("\ufeff")
     if not raw:
         if required:
             raise RuntimeError(f"Missing env secret: {name}")
         return None
     if raw.startswith("{"):
         return json.loads(raw)
-    try:
-        data = _decode_b64(raw)
-    except Exception as e:  # noqa: BLE001
-        raise RuntimeError(f"Secret {name} is not valid base64 JSON: {e}") from e
-    text = data.decode("utf-8-sig").strip()
-    if not text.startswith("{"):
-        raise RuntimeError(f"Secret {name} does not decode to a JSON object")
-    return json.loads(text)
+    candidates = [raw]
+    if raw[:8].upper().startswith("%7B") or raw[:3] in ("%7B", "%7b"):
+        candidates.insert(0, urllib.parse.unquote(raw))
+    last = None
+    for cand in candidates:
+        for _attempt in range(2):
+            try:
+                data = _decode_b64(cand)
+            except Exception as e:  # noqa: BLE001
+                last = e
+                break
+            text = None
+            try:
+                text = data.decode("utf-8-sig").strip()
+            except UnicodeDecodeError as e:
+                last = e
+                try:
+                    t16 = data.decode("utf-16").strip()
+                    if t16.startswith("{"):
+                        return json.loads(t16)
+                except Exception:  # noqa: BLE001
+                    pass
+                break
+            if text.startswith("{"):
+                return json.loads(text)
+            last = ValueError("decoded value is not a JSON object")
+            cand = text  # allow double base64
+    raise RuntimeError(
+        f"Secret {name} is not valid base64 JSON: {last}; len={len(raw)} head={raw[:3]!r}"
+    )
 
 
 def quota_day():
