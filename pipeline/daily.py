@@ -16,19 +16,21 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 from pipeline.common import (  # noqa: E402
-    PROCESSED_FILE, QUOTA_FILE, STYLE_FILE, ROOT, log, quota_day, read_json, utc_now, write_json,
+    FAILED_FILE, PROCESSED_FILE, QUOTA_FILE, STYLE_FILE, ROOT, STATE_DIR,
+    log, quota_day, read_json, utc_now, write_json,
 )
 from pipeline.config import (  # noqa: E402
     BRAND_NAME, DRIVE_RENDERED_FOLDER_ID, DRIVE_STATE_FOLDER_ID, EST_COST_PER_UPLOAD,
     MAX_UPLOADS_PER_RUN_DEFAULT, QUOTA_DAILY_LIMIT, QUOTA_RESERVED, TAGLINE,
 )
-from pipeline.drive import build_drive, upload_file, upload_or_replace, upload_text  # noqa: E402
+from pipeline.drive import build_drive, upload_file, upload_text  # noqa: E402
 from pipeline.metadata import build_metadata  # noqa: E402
-from pipeline.render_short import FFMPEG, make_preview_sheet, probe, render_short  # noqa: E402
+from pipeline.render_short import FFMPEG, make_preview_sheet, render_short  # noqa: E402
 from pipeline.sources import discover_sources, fetch_source  # noqa: E402
 
 OUT = ROOT / "out"
 ART = OUT / "artifact"
+MAX_ATTEMPTS = 3
 
 
 def _load_processed():
@@ -45,6 +47,22 @@ def _load_quota():
         q = {"day": today, "used_units": 0, "uploads": 0, "operations": []}
     q.setdefault("operations", [])
     return q
+
+
+def _load_failed():
+    data = read_json(FAILED_FILE, {"version": 1, "items": []})
+    if isinstance(data, dict) and isinstance(data.get("items"), list):
+        return data
+    return {"version": 1, "items": []}
+
+
+def _record_failed(failed, key, item, error, attempts):
+    failed["items"].append({
+        "at": utc_now(), "key": key, "name": item.get("name"), "drama": item.get("drama"),
+        "error": str(error)[:500], "attempts": attempts,
+    })
+    failed["items"] = failed["items"][-200:]
+    write_json(FAILED_FILE, failed)
 
 
 def _available_uploads(q):
@@ -75,12 +93,13 @@ def _safe_name(text, limit=60):
     return (s[:limit] or "short").strip("_")
 
 
-def _write_artifact_meta(item, meta, render_info, title_suffix=""):
+def _write_artifact_meta(item, meta, render_info):
     ART.mkdir(parents=True, exist_ok=True)
     data = {
         "key": item.get("key"),
         "source_name": item.get("name"),
-        "source_meta": {k: item.get(k) for k in ("drama", "caption", "tags", "hashtags", "emoji", "start", "clip_duration", "credit") if k in item},
+        "source_meta": {k: item.get(k) for k in
+                        ("drama", "caption", "tags", "hashtags", "emoji", "start", "clip_duration", "credit") if k in item},
         "title": meta["title"],
         "description": meta["description"],
         "tags": meta["tags"],
@@ -137,7 +156,6 @@ def main():
 
     log(f"[start] brand={BRAND!r} dry_run={is_dry} synthetic={args.synthetic_test} privacy={args.privacy}")
 
-    # synthetic render test (no upload, no state change)
     if args.synthetic_test:
         src = _synthetic_source(OUT / "src" / "synthetic.mp4")
         item = {"key": "synthetic", "caption": "Pipeline Test Scene", "drama": "Synthetic Demo",
@@ -155,6 +173,7 @@ def main():
 
     processed = _load_processed()
     quota = _load_quota()
+    failed = _load_failed()
     drive = None
     try:
         drive = build_drive()
@@ -164,7 +183,7 @@ def main():
             raise
         log("[warn] drive unavailable in dry run:", str(e)[:200])
 
-    candidates = discover_sources(drive) if drive is not None else []
+    candidates = discover_sources(drive)
     log(f"[sources] discovered {len(candidates)} candidate(s)")
 
     def state_of(key):
@@ -175,7 +194,7 @@ def main():
         st = state_of(c["key"])
         if st.get("status") == "uploaded":
             continue
-        if st.get("status") == "failed" and int(st.get("attempts") or 0) >= 3:
+        if st.get("status") == "failed" and int(st.get("attempts") or 0) >= MAX_ATTEMPTS:
             continue
         ready.append(c)
     if args.source_key:
@@ -184,25 +203,56 @@ def main():
             log(f"[sources] source key not in ready list: {args.source_key}")
             write_json(ART / "summary.json", {"status": "source_not_found", "key": args.source_key,
                                               "known_ready": [c["key"] for c in candidates][:20]})
+            write_json(STATE_DIR / "last_dry_run.json", {"at": utc_now(), "status": "source_not_found",
+                                                         "key": args.source_key,
+                                                         "known_ready": [c["key"] for c in candidates][:20]})
+            log("PIPELINE_DONE source_not_found")
             return
 
     if is_dry:
+        dry = {"at": utc_now(), "status": "no_sources", "tried": [], "failed": []}
         if not ready:
             write_json(ART / "summary.json", {"status": "no_sources", "dry_run": True})
+            write_json(STATE_DIR / "last_dry_run.json", dry)
             log("PIPELINE_DONE dry_run=no_sources")
             return
-        item = ready[0]
-        src = fetch_source(drive, item, OUT / "src" / (_safe_name(item.get("name") or item["key"]) + ".mp4"))
-        meta = build_metadata(item, BRAND)
-        video, thumb, info = _render_job(src, item, style, BRAND, TAG, stem="short")
-        _write_artifact_meta(item, meta, info)
-        write_json(ART / "render_check.json", {"validation": "ok", "render": info})
-        log("RENDER_CHECK " + json.dumps({"video": info["video"], "source": info["source"],
-                                          "title": meta["title"]}, ensure_ascii=False))
-        log("PIPELINE_DONE dry_run=ok")
+        for item in ready[:3]:
+            key = item["key"]
+            attempts = int(state_of(key).get("attempts") or 0) + 1
+            src_path = None
+            try:
+                dry["tried"].append(key)
+                log(f"[dry] source: {item.get('name')} key={key} drama={item.get('drama')!r}")
+                src_path = fetch_source(drive, item, OUT / "src" / (_safe_name(item.get("name") or key) + ".mp4"))
+                meta = build_metadata(item, BRAND)
+                video, thumb, info = _render_job(src_path, item, style, BRAND, TAG, stem="short")
+                _write_artifact_meta(item, meta, info)
+                shutil.copy2(video, ART / "short.mp4")
+                dry.update({"status": "ok", "key": key, "title": meta["title"],
+                            "description": meta["description"], "tags": meta["tags"],
+                            "render": info, "source": item.get("name")})
+                write_json(ART / "render_check.json", {"validation": "ok", "render": info})
+                log("RENDER_CHECK " + json.dumps({"video": info["video"], "title": meta["title"]}, ensure_ascii=False))
+                log("PIPELINE_DONE dry_run=ok")
+                break
+            except Exception as e:  # noqa: BLE001
+                log("[dry] ERROR", key, str(e)[:500])
+                traceback.print_exc()
+                err = f"{type(e).__name__}: {e}"
+                dry["failed"].append({"key": key, "error": err[:500]})
+                _record_failed(failed, key, item, err, attempts)
+                dry["status"] = "failed"
+            finally:
+                if src_path is not None:
+                    try:
+                        src_path.unlink()
+                    except OSError:
+                        pass
+        write_json(ART / "summary.json", dry)
+        write_json(STATE_DIR / "last_dry_run.json", dry)
+        log(f"PIPELINE_DONE dry_run={dry['status']}")
         return
 
-    # Real upload run
     from pipeline.yt import QuotaExceeded, UploadFailed, build_client, get_channel, upload_video
 
     youtube = build_client()
@@ -232,7 +282,7 @@ def main():
             break
         key = item["key"]
         st = state_of(key)
-        attempts = int(st.get("attempts") or 0)
+        attempts = int(st.get("attempts") or 0) + 1
         src_path = None
         try:
             log(f"[job] source: {item.get('name')} key={key} drama={item.get('drama')!r}")
@@ -243,7 +293,7 @@ def main():
             log(f"[job] title: {meta['title']}")
             video, thumb, info = _render_job(src_path, item, style, BRAND, TAG, stem="short")
             log(f"[job] rendered {info['video']['width']}x{info['video']['height']} {info['video']['fps']}fps "
-                f"{info['video']['duration']}s {info['video']['size_bytes'] // 1024}KB")
+                f"{info['video']['duration']}s {info['video']['size_bytes'] // 1024}KB audio={info.get('audio_mean_db')}dB")
 
             result = upload_video(
                 youtube, video, thumb, meta["title"], meta["description"], meta["tags"],
@@ -260,7 +310,7 @@ def main():
             })
             entry = {
                 "status": "uploaded",
-                "attempts": attempts + 1,
+                "attempts": attempts,
                 "key": key,
                 "source_name": item.get("name"),
                 "source_type": item.get("source_type"),
@@ -270,7 +320,7 @@ def main():
                 "title": meta["title"],
                 "video_id": vid,
                 "url": result.get("url"),
-                "watched_url": result.get("watch_url"),
+                "watch_url": result.get("watch_url"),
                 "privacy": result.get("privacy"),
                 "thumbnail_set": result.get("thumbnail_set"),
                 "thumbnail_error": result.get("thumbnail_error"),
@@ -278,7 +328,6 @@ def main():
                 "render": info,
             }
             _write_artifact_meta(item, meta, info)
-            # archive rendered outputs to Drive
             if drive is not None:
                 try:
                     date_prefix = time.strftime("%Y%m%d", time.gmtime())
@@ -303,17 +352,19 @@ def main():
             break
         except UploadFailed as e:
             log("[upload] failed:", str(e)[:500])
-            processed["items"][key] = {**st, "status": "failed", "attempts": attempts + 1,
+            processed["items"][key] = {**st, "status": "failed", "attempts": attempts,
                                        "error": str(e)[:500], "failed_at": utc_now(), "name": item.get("name")}
             _write_state(processed, quota)
+            _record_failed(failed, key, item, e, attempts)
             summary["failed"].append({"key": key, "error": str(e)[:300]})
         except Exception as e:  # noqa: BLE001
             log("[job] ERROR", key, str(e)[:500])
             traceback.print_exc()
-            processed["items"][key] = {**st, "status": "failed", "attempts": attempts + 1,
+            processed["items"][key] = {**st, "status": "failed", "attempts": attempts,
                                        "error": f"{type(e).__name__}: {e}"[:500],
                                        "failed_at": utc_now(), "name": item.get("name")}
             _write_state(processed, quota)
+            _record_failed(failed, key, item, e, attempts)
             summary["failed"].append({"key": key, "error": str(e)[:300]})
         finally:
             if src_path is not None:

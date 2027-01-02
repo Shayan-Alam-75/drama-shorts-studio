@@ -6,7 +6,7 @@ import os
 BRAND_NAME = os.environ.get("CHANNEL_NAME", "Drama Pulse")
 TAGLINE = os.environ.get("CHANNEL_TAGLINE", "DAILY DRAMA SHORTS")
 
-# Google Drive folders in the user's "drama-shorts-studio" folder.
+# Google Drive folders. Root/Incoming/Rendered are rewritten by bootstrap-drive-folders.
 DRIVE_ROOT_FOLDER_ID = "1oikuwBzGwwmfZ5_zpleh2J7Wgvo4d-ns"
 DRIVE_INCOMING_FOLDER_ID = "1EC9qwY8y1fEaIwTydbsag3qgGYWo4Y19"
 DRIVE_RENDERED_FOLDER_ID = "10VAuFOP7VbnSRvQGyU0DuW5MTWeM4vdH"

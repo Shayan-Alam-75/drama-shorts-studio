@@ -1,11 +1,7 @@
 name: bootstrap-drive-folders
 # One-time workflow: create incoming/ and outputs/ in the shared "YT" Drive folder,
-# then rewrite pipeline/config.py to point at them and replace the old folder IDs.
-#
-# This uses the same secret (DRIVE_JSON) as the branding/daily workflows.
+# then rewrite pipeline/config.py to point at them.
 # Run it once from the Actions tab. It commits the updated config.py and pushes.
-#
-# After this runs, re-run branding.yml (apply=false) to confirm Drive listing/upload works.
 
 on:
   workflow_dispatch:
@@ -48,28 +44,18 @@ jobs:
           YT_SHARED_FOLDER_ID: ${{ github.event.inputs.yt_shared_folder_id }}
         run: |
           set -o pipefail
-          cat > pipeline/yt_drive_config.json <<'EOF'
-          {
-            "new_folders": [
-              {"name": "incoming", "parent_id": "${YT_SHARED_FOLDER_ID}"},
-              {"name": "outputs", "parent_id": "${YT_SHARED_FOLDER_ID}"}
-            ],
-            "current_branding_folder_id": "12flTcBA_FyOduc9Oqam6dDeogullHa2l"
-          }
-          EOF
-          python -u pipeline/bootstrap_drive.py 2>&1 | tee bootstrap.log
-          echo "--- config.py now ---"
-          sed -n '1,40p' pipeline/config.py
+          python -u pipeline/bootstrap_drive.py --parent "$YT_SHARED_FOLDER_ID" 2>&1 | tee bootstrap.log
 
       - name: Commit updated config.py
+        if: always()
         run: |
           git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions@users.noreply.github.com"
-          git add pipeline/config.py pipeline/yt_drive_config.json
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add pipeline/config.py state/bootstrap.json
           if git diff --cached --quiet; then
             echo "No config changes"
           else
-            git commit -q -m "bootstrap: use shared YT folder incoming/ and outputs/ [skip ci]"
+            git commit -q -m "bootstrap: create incoming/ and outputs/ in shared YT folder [skip ci]"
             git pull --rebase --autostash origin main
             git push
           fi

@@ -13,6 +13,7 @@ ROOT = Path(__file__).resolve().parent.parent
 STATE_DIR = ROOT / "state"
 PROCESSED_FILE = STATE_DIR / "processed.json"
 QUOTA_FILE = STATE_DIR / "quota.json"
+FAILED_FILE = STATE_DIR / "failed.json"
 SOURCES_FILE = ROOT / "pipeline" / "sources.json"
 STYLE_FILE = ROOT / "pipeline" / "style.json"
 BRANDING_DIR = ROOT / "branding"
@@ -41,8 +42,15 @@ def write_json(path, data):
     os.replace(tmp, path)
 
 
+def _decode_b64(raw):
+    s = "".join(raw.split())
+    s = s.replace("-", "+").replace("_", "/")
+    s += "=" * (-len(s) % 4)
+    return base64.b64decode(s)
+
+
 def decode_env_json(name, required=False):
-    """Read a JSON secret from an env var. Accepts raw JSON or base64 JSON."""
+    """Read a JSON secret from an env var. Accepts raw JSON or base64 JSON (any padding)."""
     raw = os.environ.get(name, "").strip()
     if not raw:
         if required:
@@ -50,7 +58,14 @@ def decode_env_json(name, required=False):
         return None
     if raw.startswith("{"):
         return json.loads(raw)
-    return json.loads(base64.b64decode(raw).decode("utf-8"))
+    try:
+        data = _decode_b64(raw)
+    except Exception as e:  # noqa: BLE001
+        raise RuntimeError(f"Secret {name} is not valid base64 JSON: {e}") from e
+    text = data.decode("utf-8-sig").strip()
+    if not text.startswith("{"):
+        raise RuntimeError(f"Secret {name} does not decode to a JSON object")
+    return json.loads(text)
 
 
 def quota_day():

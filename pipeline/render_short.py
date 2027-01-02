@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import json
 import math
+import re
 import shutil
 import subprocess
 import tempfile
@@ -28,7 +29,8 @@ RED = (255, 48, 72)
 
 
 def _run(cmd, timeout=1800, check=True):
-    p = subprocess.run(cmd, capture_output=True, text=True, timeout=timeout, encoding="utf-8", errors="replace")
+    p = subprocess.run(cmd, capture_output=True, text=True, timeout=timeout,
+                       encoding="utf-8", errors="replace")
     if check and p.returncode != 0:
         tail = ((p.stderr or "") + "\n" + (p.stdout or ""))[-2500:]
         raise RuntimeError(f"Command failed ({p.returncode}): {' '.join(map(str, cmd[:8]))}\n{tail}")
@@ -57,6 +59,13 @@ def probe(path):
         "bit_rate": data.get("format", {}).get("bit_rate"),
         "size_bytes": int(data.get("format", {}).get("size") or 0),
     }
+
+
+def audio_mean_volume(path):
+    p = _run([FFMPEG, "-hide_banner", "-nostats", "-i", str(path), "-map", "0:a:0",
+              "-af", "volumedetect", "-f", "null", "-"], timeout=600)
+    m = re.search(r"mean_volume:\s*(-?[\d.]+)\s*dB", p.stderr or "")
+    return float(m.group(1)) if m else None
 
 
 def _esc(text):
@@ -143,6 +152,8 @@ def render_short(src, out_video, out_thumb, item, style, brand=BRAND_NAME, tagli
     sp = probe(src)
     if not sp["has_video"]:
         raise RuntimeError(f"Source has no video stream: {src}")
+    if not sp["has_audio"]:
+        raise RuntimeError(f"Source has no audio stream: {src}")
     src_dur = float(sp["duration"] or 0)
     if src_dur < 2:
         raise RuntimeError(f"Source is too short ({src_dur:.1f}s): {src}")
@@ -167,25 +178,17 @@ def render_short(src, out_video, out_thumb, item, style, brand=BRAND_NAME, tagli
     sr = int(audio.get("sample_rate", 48000))
     abitrate = str(audio.get("bitrate", "192k"))
 
-    if sp["has_audio"]:
-        filter_complex = f"[0:v]{','.join(vf)}[v];[0:a]{af}[a]"
-        audio_input = []
-        amap = "[a]"
-    else:
-        filter_complex = f"[0:v]{','.join(vf)}[v]"
-        audio_input = ["-f", "lavfi", "-t", f"{clip_len:.3f}", "-i", f"anullsrc=channel_layout=stereo:sample_rate={sr}"]
-        amap = "1:a"
-
+    filter_complex = f"[0:v]{','.join(vf)}[v];[0:a]{af}[a]"
     cmd = [FFMPEG, "-y", "-hide_banner", "-loglevel", "error"]
     if start > 0:
         cmd += ["-ss", f"{start:.3f}"]
-    cmd += ["-i", str(src), *audio_input, "-filter_complex", filter_complex, "-map", "[v]", "-map", amap,
+    cmd += ["-i", str(src), "-filter_complex", filter_complex, "-map", "[v]", "-map", "[a]",
             "-t", f"{clip_len:.3f}", "-c:v", "libx264", "-preset", "medium", "-crf", str(style.get("crf", 20)),
             "-profile:v", "high", "-level", "4.2", "-pix_fmt", "yuv420p", "-r", str(fps), "-g", str(fps * 2),
             "-c:a", "aac", "-b:a", abitrate, "-ar", str(sr), "-ac", "2", "-movflags", "+faststart", str(out_video)]
     _run(cmd, timeout=2400)
-
     op = probe(out_video)
+    mean_db = audio_mean_volume(out_video)
     problems = []
     if op["width"] != width or op["height"] != height:
         problems.append(f"dimensions {op['width']}x{op['height']} != {width}x{height}")
@@ -197,15 +200,17 @@ def render_short(src, out_video, out_thumb, item, style, brand=BRAND_NAME, tagli
         problems.append("no audio stream")
     if abs(op["duration"] - clip_len) > 2.0:
         problems.append(f"duration {op['duration']} != {clip_len}")
+    if mean_db is not None and mean_db < -55.0:
+        problems.append(f"audio is silent (mean {mean_db} dB)")
     if problems:
         raise RuntimeError("Rendered short failed validation: " + "; ".join(problems))
-
     make_thumbnail(out_video, out_thumb, brand, tagline, t=min(max(0.6, clip_len * 0.2), max(0.1, clip_len - 0.5)))
     return {
         "video": op,
         "source": sp,
         "clip_start": round(start, 2),
         "clip_duration": clip_len,
+        "audio_mean_db": mean_db,
         "validation": "ok",
     }
 
@@ -230,7 +235,6 @@ def make_thumbnail(video_path, out_thumb, brand, tagline, t=1.0):
     bg = _cover_resize(frame, W, H).filter(ImageFilter.GaussianBlur(26))
     bg = ImageEnhance.Brightness(bg).enhance(0.55)
     canvas = bg.convert("RGB")
-    # soft vignette
     vig = Image.new("L", (W, H), 0)
     vd = ImageDraw.Draw(vig)
     vd.ellipse([-W * 0.2, -H * 0.35, W * 1.2, H * 1.35], fill=255)
@@ -240,7 +244,6 @@ def make_thumbnail(video_path, out_thumb, brand, tagline, t=1.0):
 
     fg = frame.resize((405, 720), Image.Resampling.LANCZOS)
     x0 = (W - 405) // 2
-    # shadow
     sh = Image.new("RGBA", (W, H), (0, 0, 0, 0))
     sd = ImageDraw.Draw(sh)
     sd.rectangle([x0 - 10, 0, x0 + 415, 720], fill=(0, 0, 0, 150))
@@ -249,19 +252,16 @@ def make_thumbnail(video_path, out_thumb, brand, tagline, t=1.0):
     canvas.paste(fg, (x0, 0))
 
     d = ImageDraw.Draw(canvas)
-    # top-left brand block
     f_brand = _font(FONT_BLACK, 46)
     d.rectangle([28, 26, 36, 84], fill=AMBER)
     d.text((48, 22), (brand or BRAND_NAME).upper(), font=f_brand, fill=WHITE)
     f_sub = _font(FONT_BOLD, 17)
     tag = (tagline or TAGLINE).upper()
-    # spaced subtitle
     tx = 50
     ty = 80
     for ch in tag:
         d.text((tx, ty), ch, font=f_sub, fill=AMBER)
         tx += d.textlength(ch, font=f_sub) + 2.2
-    # small red accent line
     d.rectangle([50, 106, 50 + 118, 110], fill=RED)
     out_thumb.parent.mkdir(parents=True, exist_ok=True)
     canvas.save(out_thumb, quality=90, optimize=True, subsampling=1)

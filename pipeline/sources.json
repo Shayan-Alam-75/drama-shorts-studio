@@ -1,9 +1,26 @@
 {
   "version": 1,
   "notes": [
-    "Put source clips in the Google Drive folder drama-shorts-studio/incoming.",
+    "Put source clips in the Google Drive folder YT/incoming.",
     "Optional sidecar JSON with the same base name can set: drama, caption, tags, hashtags, emoji, credit, start, clip_duration, focus_x, focus_y.",
-    "Manifest entries here are a fallback/supplement. A YouTube page URL is not supported because YouTube media streams are blocked from GitHub runners."
+    "Manifest entries here are a fallback/supplement. Direct file URLs (for example archive.org) are allowed.",
+    "YouTube page URLs are not supported because YouTube media streams are blocked from GitHub runners."
   ],
-  "items": []
+  "items": [
+    {
+      "key": "archive:mpth-ep21-scene1",
+      "enabled": true,
+      "name": "Mere Paas Tum Ho Episode 21",
+      "source_type": "url",
+      "url": "https://archive.org/download/meraypaastumhoepisode21ayezakhanhumayunsaeedtoppakistanidramayoutube/Meray%20Paas%20Tum%20Ho%20Episode%2021%20-%20Ayeza%20Khan%20-%20Humayun%20Saeed%20-%20Top%20Pakistani%20Drama%20-%20YouTube.mkv",
+      "drama": "Mere Paas Tum Ho",
+      "caption": "Mere Paas Tum Ho Best Scene",
+      "emoji": "🤠🤣",
+      "tags": ["mere paas tum ho", "ayezakhan", "humayun saeed", "pakistani drama"],
+      "hashtags": ["#merepaastumho", "#ayezakhan", "#humtv"],
+      "start": 1200,
+      "clip_duration": 85,
+      "credit": "Mere Paas Tum Ho (HUM TV); all rights belong to the original channel and producers."
+    }
+  ]
 }

@@ -3,13 +3,6 @@
 
 # Logs and temp outputs
 *.log
-drive_bootstrap.log
-drive_bootstrap_installed.log
-
-# Local-only bootstrap tooling (works locally; Actions uses workflows)
-pipeline/run_bootstrap_locally.sh
-pipeline/install_and_bootstrap.py
-pipeline/bootstrap_drive.py
 
 # Scratch notes
 README.drive_next.md
@@ -21,4 +14,3 @@ README.drive_next.md
 __pycache__/
 *.pyc
 *.pyo
-

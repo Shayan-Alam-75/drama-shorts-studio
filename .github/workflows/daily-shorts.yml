@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
     inputs:
       dry_run:
-        description: "Render only (no upload, no state change)"
+        description: "Render only (no upload, no processed/quota change)"
         type: boolean
         default: false
       synthetic_test:
@@ -22,6 +22,10 @@ on:
         type: choice
         options: ["public", "unlisted", "private"]
         default: "public"
+      source_key:
+        description: "Optional source key to force"
+        type: string
+        default: ""
 
 permissions:
   contents: write
@@ -69,9 +73,11 @@ jobs:
           SYNTHETIC_TEST: ${{ github.event.inputs.synthetic_test || 'false' }}
           MAX_UPLOADS: ${{ github.event.inputs.max_uploads || '1' }}
           PRIVACY: ${{ github.event.inputs.privacy || 'public' }}
+          SOURCE_KEY: ${{ github.event.inputs.source_key || '' }}
         run: |
           set -o pipefail
           ARGS="--max-uploads $MAX_UPLOADS --privacy $PRIVACY"
+          if [ -n "$SOURCE_KEY" ]; then ARGS="$ARGS --source-key $SOURCE_KEY"; fi
           if [ "$DRY_RUN" = "true" ]; then ARGS="$ARGS --dry-run"; fi
           if [ "$SYNTHETIC_TEST" = "true" ]; then ARGS="$ARGS --synthetic-test"; fi
           python -u pipeline/daily.py $ARGS 2>&1 | tee run.log
@@ -88,7 +94,7 @@ jobs:
           retention-days: 7
 
       - name: Commit state
-        if: always() && !inputs.dry_run && !inputs.synthetic_test
+        if: always() && !inputs.synthetic_test
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
