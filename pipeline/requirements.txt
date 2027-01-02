@@ -6,3 +6,5 @@ cryptography
 pillow
 numpy
 requests
+edge-tts
+gTTS

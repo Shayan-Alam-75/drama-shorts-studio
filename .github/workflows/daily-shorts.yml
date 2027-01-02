@@ -2,7 +2,7 @@ name: daily-shorts
 
 on:
   schedule:
-    - cron: "30 4 * * *"  # 09:30 Pakistan time
+    - cron: "30 4 * * *"  # 09:30 Pakistan time, one original Short per day
   workflow_dispatch:
     inputs:
       dry_run:
@@ -62,13 +62,16 @@ jobs:
           python -m pip install --quiet --upgrade pip
           python -m pip install --quiet -r pipeline/requirements.txt
 
+      - name: Print avatar note
+        run: echo "Channel avatar: upload branding/avatar.png (Mithu) once in YouTube Studio."
+
       - name: Run pipeline
         env:
           YT_OAUTH_JSON: ${{ secrets.YT_OAUTH_JSON }}
           YT_CLIENT_SECRET_JSON: ${{ secrets.YT_CLIENT_SECRET_JSON }}
           DRIVE_JSON: ${{ secrets.DRIVE_JSON }}
-          CHANNEL_NAME: ${{ vars.CHANNEL_NAME || 'Drama Pulse' }}
-          CHANNEL_TAGLINE: ${{ vars.CHANNEL_TAGLINE || 'DAILY DRAMA SHORTS' }}
+          CHANNEL_NAME: ${{ vars.CHANNEL_NAME || 'Mithu' }}
+          CHANNEL_TAGLINE: ${{ vars.CHANNEL_TAGLINE || 'DAILY SUNNAH REMINDERS' }}
           DRY_RUN: ${{ github.event.inputs.dry_run || 'false' }}
           SYNTHETIC_TEST: ${{ github.event.inputs.synthetic_test || 'false' }}
           MAX_UPLOADS: ${{ github.event.inputs.max_uploads || '1' }}

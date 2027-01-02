@@ -140,7 +140,11 @@ def _render_job(src, item, style, brand, tagline, stem="short"):
     ART.mkdir(parents=True, exist_ok=True)
     video = OUT / f"{stem}.mp4"
     thumb = OUT / "thumbnail.jpg"
-    info = render_short(src, video, thumb, item, style, brand=brand, tagline=tagline)
+    if item.get("source_type") == "mascot":
+        from pipeline.mascot import render_mascot_short
+        info = render_mascot_short(item, video, thumb, style, brand=brand, tagline=tagline)
+    else:
+        info = render_short(src, video, thumb, item, style, brand=brand, tagline=tagline)
     preview = make_preview_sheet(video, OUT / "preview_sheet.jpg", info["clip_duration"])
     shutil.copy2(thumb, ART / "thumbnail.jpg")
     shutil.copy2(preview, ART / "preview_sheet.jpg")
@@ -232,7 +236,10 @@ def main():
             try:
                 dry["tried"].append(key)
                 log(f"[dry] source: {item.get('name')} key={key} drama={item.get('drama')!r}")
-                src_path = fetch_source(drive, item, OUT / "src" / (_safe_name(item.get("name") or key) + ".mp4"))
+                if item.get("source_type") == "mascot":
+                    src_path = None
+                else:
+                    src_path = fetch_source(drive, item, OUT / "src" / (_safe_name(item.get("name") or key) + ".mp4"))
                 meta = build_metadata(item, BRAND)
                 video, thumb, info = _render_job(src_path, item, style, BRAND, TAG, stem="short")
                 _write_artifact_meta(item, meta, info)
@@ -317,9 +324,12 @@ def main():
         src_path = None
         try:
             log(f"[job] source: {item.get('name')} key={key} drama={item.get('drama')!r}")
-            src_path = fetch_source(drive, item, OUT / "src" / (_safe_name(item.get("name") or key) + ".mp4"))
-            if not src_path.exists() or src_path.stat().st_size < 100 * 1024:
-                raise RuntimeError("downloaded source is unexpectedly small")
+            if item.get("source_type") == "mascot":
+                src_path = None
+            else:
+                src_path = fetch_source(drive, item, OUT / "src" / (_safe_name(item.get("name") or key) + ".mp4"))
+                if not src_path.exists() or src_path.stat().st_size < 100 * 1024:
+                    raise RuntimeError("downloaded source is unexpectedly small")
             meta = build_metadata(item, BRAND)
             log(f"[job] title: {meta['title']}")
             video, thumb, info = _render_job(src_path, item, style, BRAND, TAG, stem="short")
@@ -328,7 +338,8 @@ def main():
 
             result = upload_video(
                 youtube, video, thumb, meta["title"], meta["description"], meta["tags"],
-                privacy=args.privacy, category_id="24", language="ur",
+                privacy=args.privacy, category_id="27" if item.get("source_type") == "mascot" else "24",
+                language="ur",
                 progress=lambda p: log(f"[upload] progress {p}%"),
             )
             vid = result["video_id"]

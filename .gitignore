@@ -14,3 +14,6 @@ README.drive_next.md
 __pycache__/
 *.pyc
 *.pyo
+
+# Render output
+out/

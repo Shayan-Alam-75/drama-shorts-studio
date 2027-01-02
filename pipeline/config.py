@@ -3,8 +3,8 @@ from __future__ import annotations
 
 import os
 
-BRAND_NAME = os.environ.get("CHANNEL_NAME", "Drama Pulse")
-TAGLINE = os.environ.get("CHANNEL_TAGLINE", "DAILY DRAMA SHORTS")
+BRAND_NAME = os.environ.get("CHANNEL_NAME", "Mithu")
+TAGLINE = os.environ.get("CHANNEL_TAGLINE", "DAILY SUNNAH REMINDERS")
 
 # Google Drive folders. Root/Incoming/Rendered are rewritten by bootstrap-drive-folders.
 DRIVE_ROOT_FOLDER_ID = "1oikuwBzGwwmfZ5_zpleh2J7Wgvo4d-ns"
@@ -20,5 +20,5 @@ EST_COST_PER_UPLOAD = 1600 + 50 + 25  # videos.insert + thumbnails.set + up to 2
 MAX_UPLOADS_PER_RUN_DEFAULT = int(os.environ.get("MAX_UPLOADS_PER_RUN", "1"))
 MAX_SOURCE_BYTES = int(os.environ.get("MAX_SOURCE_BYTES", str(800 * 1024 * 1024)))
 
-# Minimum gap between uploads (hours). Matches the inspiration channel's ~1-2 day cadence.
-MIN_UPLOAD_GAP_HOURS = float(os.environ.get("MIN_UPLOAD_GAP_HOURS", "36"))
+# Minimum gap between uploads (hours). One original mascot Short per day at 09:30 PKT.
+MIN_UPLOAD_GAP_HOURS = float(os.environ.get("MIN_UPLOAD_GAP_HOURS", "20"))

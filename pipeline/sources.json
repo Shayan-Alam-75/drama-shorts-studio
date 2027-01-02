@@ -1,10 +1,10 @@
 {
-  "version": 1,
+  "version": 2,
   "notes": [
-    "Put source clips in the Google Drive folder YT/incoming.",
-    "Optional sidecar JSON with the same base name can set: drama, caption, hook, tags, hashtags, emoji, credit, start, clip_duration, focus_x, focus_y.",
-    "Manifest entries here are a fallback/supplement. Direct file URLs (for example archive.org) are allowed.",
-    "Keep clips under 60 s. Shorts over 60 s with an active copyright claim are blocked globally."
+    "Channel niche: halal daily reminders (sunnah / hadith / dhikr) with the original mascot Mithu. Original animation + original voiceover, no music, no third-party footage -> no Content ID blocks.",
+    "source_type 'mascot' items are generated from scratch by pipeline/mascot.py (assets/mascot/mithu.jpg + Urdu TTS in edge-tts, fallback gTTS).",
+    "Older drama URL items stay here disabled: unlicensed ARY / Hum TV clips were blocked by Content ID.",
+    "Mascot items upload one per day at 09:30 PKT (daily-shorts.yml cron 30 4 * * *, MIN_UPLOAD_GAP_HOURS=20)."
   ],
   "items": [
     {
@@ -40,7 +40,7 @@
     },
     {
       "key": "archive:ishq-murshid-ep13-scene1",
-      "enabled": true,
+      "enabled": false,
       "name": "Ishq Murshid Episode 13",
       "source_type": "url",
       "url": "https://archive.org/download/ishq-murshid-pakistan-drama_202610/Ishq%20Murshid%20%E2%80%93%20Volume%203%20(Episodes%2012%E2%80%9318)/Ishq%20Murshid%20Episode%2013.ia.mp4",
@@ -53,6 +53,206 @@
       "start": 300,
       "clip_duration": 45,
       "credit": "Ishq Murshid (HUM TV); all rights belong to the original channel and producers."
+    },
+    {
+      "key": "mascot:sunnah-01",
+      "enabled": true,
+      "name": "Mithu 01 - Bismillah Before Eating",
+      "source_type": "mascot",
+      "niche": "halal-reminders",
+      "series": "Sunnah Reminder",
+      "badge": "SUNNAH 01",
+      "caption": "Say Bismillah Before You Eat",
+      "emoji": "🤲✨",
+      "tags": ["bismillah", "eating sunnah", "sunnah of eating", "abu dawud 3767"],
+      "hashtags": ["#sunnah", "#islamicreminder", "#halal", "#dailyreminder", "#ramadanprep"],
+      "credit": "Sunan Abu Dawud 3767, Jami at-Tirmidhi 1858.",
+      "segments": [
+        {"screen": "Did you know?\nOne sunnah takes\n2 seconds.", "voice": "کیا آپ جانتے ہیں؟ ایک سنت صرف دو سیکنڈ لیتی ہے۔"},
+        {"screen": "Say 'Bismillah'\nbefore you start eating.", "voice": "کھانا شروع کرنے سے پہلے بسم اللہ کہیں۔"},
+        {"screen": "If you forget, say:\nBismillahi awwalahu\nwa aakhirahu.", "voice": "اگر شروع میں بھول جائیں تو یاد آنے پر کہہ دیں: بسم اللہ اولہ و آخرہ۔"},
+        {"screen": "Save this for\nyour next meal.", "source": "Abu Dawud 3767 · Tirmidhi 1858", "voice": "یہ حدیث ابو داؤد اور ترمذی میں ہے۔ اسے محفوظ کر لیں اور دوسروں کو بھی بتائیں۔"}
+      ]
+    },
+    {
+      "key": "mascot:sunnah-02",
+      "enabled": true,
+      "name": "Mithu 02 - Speak Good Or Stay Silent",
+      "source_type": "mascot",
+      "niche": "halal-reminders",
+      "series": "Sunnah Reminder",
+      "badge": "SUNNAH 02",
+      "caption": "Speak Good Or Stay Silent",
+      "emoji": "🤐✨",
+      "tags": ["speak good", "guard the tongue", "bukhari 6018", "muslim 47"],
+      "hashtags": ["#sunnah", "#islamicreminder", "#halal", "#dailyreminder", "#ramadanprep"],
+      "credit": "Sahih al-Bukhari 6018, Sahih Muslim 47.",
+      "segments": [
+        {"screen": "Did you know?\nOne habit protects\nyour relationships.", "voice": "کیا آپ جانتے ہیں؟ ایک عادت آپ کے رشتوں کو بچاتی ہے۔"},
+        {"screen": "Speak good,\nor stay silent.", "voice": "جو اچھی بات ہو وہ کہیں، ورنہ خاموش رہیں۔"},
+        {"screen": "Before you send that\ntext or comment,\nask: is it good?", "voice": "پیغام یا تبصرہ بھیجنے سے پہلے پوچھیں، کیا یہ اچھی بات ہے؟"},
+        {"screen": "Share this reminder.", "source": "Bukhari 6018 · Muslim 47", "voice": "یہ حدیث صحیح بخاری اور صحیح مسلم میں ہے۔ یہ یاددہانی آگے بھیجیں۔"}
+      ]
+    },
+    {
+      "key": "mascot:sunnah-03",
+      "enabled": true,
+      "name": "Mithu 03 - Your Smile Is Charity",
+      "source_type": "mascot",
+      "niche": "halal-reminders",
+      "series": "Sunnah Reminder",
+      "badge": "SUNNAH 03",
+      "caption": "Your Smile Is Charity",
+      "emoji": "😊✨",
+      "tags": ["smile charity", "sadaqah", "tirmidhi 1956", "good manners"],
+      "hashtags": ["#sunnah", "#islamicreminder", "#halal", "#dailyreminder", "#ramadanprep"],
+      "credit": "Jami at-Tirmidhi 1956.",
+      "segments": [
+        {"screen": "Did you know?\nYou can give charity\nwithout money.", "voice": "کیا آپ جانتے ہیں؟ آپ پیسے کے بغیر بھی صدقہ دے سکتے ہیں۔"},
+        {"screen": "A smile in your\nbrother's face\nis charity.", "voice": "اپنے بھائی کے سامنے مسکرا دینا بھی صدقہ ہے۔"},
+        {"screen": "No wallet needed.\nJust smile today.", "voice": "کوئی پیسے نہیں چاہیے۔ آج کسی کو دیکھ کر مسکرا دیں۔"},
+        {"screen": "Pass it on.", "source": "Jami at-Tirmidhi 1956", "voice": "یہ حدیث جامع ترمذی میں ہے۔ اسے آگے بھیجیں۔"}
+      ]
+    },
+    {
+      "key": "mascot:sunnah-04",
+      "enabled": true,
+      "name": "Mithu 04 - Thank People, Thank Allah",
+      "source_type": "mascot",
+      "niche": "halal-reminders",
+      "series": "Sunnah Reminder",
+      "badge": "SUNNAH 04",
+      "caption": "Thank People, Thank Allah",
+      "emoji": "🌼🤲",
+      "tags": ["thank people", "gratitude", "abu dawud 4811", "shukr"],
+      "hashtags": ["#sunnah", "#islamicreminder", "#halal", "#dailyreminder", "#ramadanprep"],
+      "credit": "Sunan Abu Dawud 4811.",
+      "segments": [
+        {"screen": "Did you know?\nA small thank you\nhas a big reward.", "voice": "کیا آپ جانتے ہیں؟ ایک چھوٹا سا شکریہ بڑا اجر رکھتا ہے۔"},
+        {"screen": "Whoever does not\nthank people has not\nthanked Allah.", "voice": "جو لوگوں کا شکر ادا نہیں کرتا، اس نے اللہ کا شکر ادا نہیں کیا۔"},
+        {"screen": "Say thank you today:\nto your mum, your friend,\nthe delivery rider.", "voice": "آج اپنی والدہ، اپنے دوست اور ہر مدد کرنے والے کا شکریہ ادا کریں۔"},
+        {"screen": "Share this with\na friend.", "source": "Sunan Abu Dawud 4811", "voice": "یہ حدیث سنن ابو داؤد میں ہے۔ اپنے دوست کے ساتھ شیئر کریں۔"}
+      ]
+    },
+    {
+      "key": "mascot:sunnah-05",
+      "enabled": true,
+      "name": "Mithu 05 - Small Deeds, Big Reward",
+      "source_type": "mascot",
+      "niche": "halal-reminders",
+      "series": "Sunnah Reminder",
+      "badge": "SUNNAH 05",
+      "caption": "Small Deeds, Big Reward",
+      "emoji": "🌱✨",
+      "tags": ["small deeds", "consistency", "bukhari 6464", "muslim 783"],
+      "hashtags": ["#sunnah", "#islamicreminder", "#halal", "#dailyreminder", "#ramadanprep"],
+      "credit": "Sahih al-Bukhari 6464, Sahih Muslim 783.",
+      "segments": [
+        {"screen": "Did you know?\nSmall deeds done daily\nare the most beloved.", "voice": "کیا آپ جانتے ہیں؟ روزانہ کے چھوٹے عمل اللہ کے نزدیک سب سے پسندیدہ ہیں۔"},
+        {"screen": "Do a little every day,\neven one verse\nor one dhikr.", "voice": "ہر روز تھوڑا سا کریں، چاہے ایک آیت یا ایک ذکر ہو۔"},
+        {"screen": "Consistency beats\nintensity.", "voice": "مسلسل کیا ہوا تھوڑا عمل، کبھی کبھار کے بڑے عمل سے بہتر ہے۔"},
+        {"screen": "Save this reminder.", "source": "Bukhari 6464 · Muslim 783", "voice": "یہ حدیث صحیح بخاری اور صحیح مسلم میں ہے۔ اسے محفوظ کر لیں۔"}
+      ]
+    },
+    {
+      "key": "mascot:sunnah-06",
+      "enabled": true,
+      "name": "Mithu 06 - Remove Harm From The Road",
+      "source_type": "mascot",
+      "niche": "halal-reminders",
+      "series": "Sunnah Reminder",
+      "badge": "SUNNAH 06",
+      "caption": "Remove Harm From The Road",
+      "emoji": "🛣️✨",
+      "tags": ["remove harm", "road charity", "tirmidhi 1956", "sadaqah"],
+      "hashtags": ["#sunnah", "#islamicreminder", "#halal", "#dailyreminder", "#ramadanprep"],
+      "credit": "Jami at-Tirmidhi 1956.",
+      "segments": [
+        {"screen": "Did you know?\nA stone on the road\ncan be charity.", "voice": "کیا آپ جانتے ہیں؟ راستے سے پتھر ہٹانا بھی صدقہ ہے۔"},
+        {"screen": "Removing something\nharmful from the path\nis charity.", "voice": "راستے سے کوئی تکلیف دہ چیز ہٹانا صدقہ ہے۔"},
+        {"screen": "Next walk: pick up\none thing that hurts\nothers.", "voice": "اگلی بار چلتے ہوئے کوئی ایسی چیز اٹھا لیں جو دوسروں کو تکلیف دے۔"},
+        {"screen": "Share this good habit.", "source": "Jami at-Tirmidhi 1956", "voice": "یہ حدیث جامع ترمذی میں ہے۔ یہ اچھی عادت آگے بھیجیں۔"}
+      ]
+    },
+    {
+      "key": "mascot:sunnah-07",
+      "enabled": true,
+      "name": "Mithu 07 - Two Words Heavy On The Scale",
+      "source_type": "mascot",
+      "niche": "halal-reminders",
+      "series": "Sunnah Reminder",
+      "badge": "SUNNAH 07",
+      "caption": "Two Words Heavy On The Scale",
+      "emoji": "⚖️✨",
+      "tags": ["dhikr", "subhanallah", "bukhari 6405", "muslim 2699"],
+      "hashtags": ["#sunnah", "#islamicreminder", "#halal", "#dailyreminder", "#ramadanprep"],
+      "credit": "Sahih al-Bukhari 6405, Sahih Muslim 2699.",
+      "segments": [
+        {"screen": "Did you know?\nTwo small words are\nheavy on the scale.", "voice": "کیا آپ جانتے ہیں؟ دو چھوٹے کلمات ترازو میں بہت بھاری ہیں۔"},
+        {"screen": "Say: SubhanAllahi\nwa bihamdihi,\nSubhanAllahil Azeem.", "voice": "کہیں: سبحان اللہ وبحمدہ، سبحان اللہ العظیم۔"},
+        {"screen": "Light on the tongue.\nHeavy on the scale.", "voice": "زبان پر ہلکے، ترازو میں بھاری۔"},
+        {"screen": "Save and repeat today.", "source": "Bukhari 6405 · Muslim 2699", "voice": "یہ حدیث صحیح بخاری اور صحیح مسلم میں ہے۔ آج اسے دہرائیں۔"}
+      ]
+    },
+    {
+      "key": "mascot:sunnah-08",
+      "enabled": true,
+      "name": "Mithu 08 - Sadaqah Never Lowers Wealth",
+      "source_type": "mascot",
+      "niche": "halal-reminders",
+      "series": "Sunnah Reminder",
+      "badge": "SUNNAH 08",
+      "caption": "Sadaqah Never Lowers Wealth",
+      "emoji": "💚✨",
+      "tags": ["sadaqah", "charity", "muslim 2588", "barakah"],
+      "hashtags": ["#sunnah", "#islamicreminder", "#halal", "#dailyreminder", "#ramadanprep"],
+      "credit": "Sahih Muslim 2588.",
+      "segments": [
+        {"screen": "Did you know?\nGiving does not\nlower your wealth.", "voice": "کیا آپ جانتے ہیں؟ صدقہ دینے سے مال کم نہیں ہوتا۔"},
+        {"screen": "Sadaqah does not\ndecrease wealth.", "voice": "صدقہ مال کو کم نہیں کرتا۔"},
+        {"screen": "Give a little today.\nAllah replaces it.", "voice": "آج تھوڑا صدقہ دیں، اللہ اس کا بدل دے گا۔"},
+        {"screen": "Share this reminder.", "source": "Sahih Muslim 2588", "voice": "یہ حدیث صحیح مسلم میں ہے۔ یہ یاددہانی آگے بھیجیں۔"}
+      ]
+    },
+    {
+      "key": "mascot:sunnah-09",
+      "enabled": true,
+      "name": "Mithu 09 - Want It For Yourself?",
+      "source_type": "mascot",
+      "niche": "halal-reminders",
+      "series": "Sunnah Reminder",
+      "badge": "SUNNAH 09",
+      "caption": "Want It For Yourself?",
+      "emoji": "🤝✨",
+      "tags": ["brotherhood", "good manners", "bukhari 13", "muslim 45"],
+      "hashtags": ["#sunnah", "#islamicreminder", "#halal", "#dailyreminder", "#ramadanprep"],
+      "credit": "Sahih al-Bukhari 13, Sahih Muslim 45.",
+      "segments": [
+        {"screen": "Did you know?\nComplete faith starts\nwith one wish.", "voice": "کیا آپ جانتے ہیں؟ کامل ایمان ایک خواہش سے شروع ہوتا ہے۔"},
+        {"screen": "Love for your brother\nwhat you love\nfor yourself.", "voice": "اپنے بھائی کے لیے وہی پسند کریں جو اپنے لیے پسند کرتے ہیں۔"},
+        {"screen": "Before you judge,\nwish them the same good.", "voice": "کسی کا فیصلہ کرنے سے پہلے اس کے لیے بھی وہی بھلائی چاہیں۔"},
+        {"screen": "Share the reminder.", "source": "Bukhari 13 · Muslim 45", "voice": "یہ حدیث صحیح بخاری اور صحیح مسلم میں ہے۔ یہ یاددہانی آگے بھیجیں۔"}
+      ]
+    },
+    {
+      "key": "mascot:sunnah-10",
+      "enabled": true,
+      "name": "Mithu 10 - Who Deserves Your Kindness Most?",
+      "source_type": "mascot",
+      "niche": "halal-reminders",
+      "series": "Sunnah Reminder",
+      "badge": "SUNNAH 10",
+      "caption": "Who Deserves Your Kindness Most?",
+      "emoji": "🤲❤️",
+      "tags": ["mother", "parents", "bukhari 5971", "muslim 2548"],
+      "hashtags": ["#sunnah", "#islamicreminder", "#halal", "#dailyreminder", "#ramadanprep"],
+      "credit": "Sahih al-Bukhari 5971, Sahih Muslim 2548.",
+      "segments": [
+        {"screen": "Someone asked:\nwho deserves my\nkindness most?", "voice": "کسی نے پوچھا: میرے اچھے سلوک کا سب سے زیادہ حق دار کون ہے؟"},
+        {"screen": "He said:\n'Your mother.'\nThree times.", "voice": "آپ صلی اللہ علیہ وسلم نے فرمایا: تمہاری ماں۔ تین بار۔"},
+        {"screen": "Then: 'Your father.'", "voice": "پھر فرمایا: پھر تمہارے والد۔"},
+        {"screen": "Call your mother today.", "source": "Bukhari 5971 · Muslim 2548", "voice": "یہ حدیث صحیح بخاری اور صحیح مسلم میں ہے۔ آج اپنی ماں کو ضرور فون کریں۔"}
+      ]
     }
   ]
 }
