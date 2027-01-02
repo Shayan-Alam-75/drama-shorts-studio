@@ -6,13 +6,13 @@ Channel: `UCV_zcN-QT7yOop36Y9SU9wg` / `@dramaedits0-l7l`
 
 ## 1. Inspirational channel (@kgf1edit) — what it really does
 Full probe data: `study/report/style_probe.json` (generated inside GitHub Actions).
-- 38.8K subscribers, 16 Shorts, joined Nov 21 2026. Titles mix English and Roman Urdu, with some Hindi/Urdu devanagari text and headings in the data.
+- 38.8K subscribers, 16 Shorts, joined Nov 21 2026.
 
 ### Editing style (measured from storyboards)
 - **Format**: 1080x1920, 30 fps. The picture is a 3:4 crop in the middle of the 9:16 frame. Black bars top and bottom are 0.122 of the height each in 15 of 16 Shorts (about 236 px each). Our renderer uses 240 px bars each (0.125).
-- **Cuts / transitions**: almost none. 0 cuts in 11 of 16 Shorts. The rest have 1–2 cuts over 38–140 s. No zoom punches, no beat-sync, no flash transitions (a few white-flash frames are just scene lighting). It is one continuous scene with a simple cut at the end.
+- **Cuts / transitions**: almost none. 0 cuts in 11 of 16 Shorts. The rest have 1–2 cuts over 38–140 s. No zoom punches, no beat-sync, no flash transitions. One continuous scene.
 - **Color grade**: warm and natural. Median luma about 0.38, contrast about 0.29, saturation 0.29–0.41, R/B about 1.1–1.4. No heavy filter. Our grade: contrast 1.05, saturation 1.04, warmth 0.04, sharpen 0.4, light denoise.
-- **Subtitles / text**: no burned-in fancy subtitles in the probe. Only a small static overlay in the top edge area (persistent top edge fraction about 0.0375) — a brand mark/watermark. We now use only a top-left brand overlay (caption_overlay disabled on 2027-01-02).
+- **Subtitles / text**: no burned-in fancy subtitles in the probe. Only a small static overlay in the top edge area — a brand mark/watermark. We now use only a top-left brand overlay (caption_overlay disabled on 2027-01-02).
 - **Duration**: 38–140 s, median about 85 s. We stay at target 50 s, hard cap 58 s, so a claimed Short cannot hit the >60 s global block rule.
 - **Titles**: short Roman Urdu caption + 2 emojis + `| KGF1 EDITS |` + hashtags. Top hashtags: `#foryou #viralvideo #pakistanidrama #viralshorts #shorts #drama`.
 - **Thumbnails**: 1280x720 with a vertical frame over blurred sides and brand mark top-left.
@@ -35,7 +35,7 @@ Source: `state/processed.json`, `state/admin_log.json`.
 |---|---|---|---|---|---|
 | 1 | `pql_SwjaorI` | Mere Paas Tum Ho Ep 21 (ARY) | 85 s | 2027-01-02T14:35:03Z | Blocked by ARY Network. Deleted by admin workflow; key reset. |
 | 2 | `a3AvcujrD2o` | Mere Paas Tum Ho Ep 21 v2 (ARY) | 50 s, mirror, zoom 1.05, speed 1.03, warm grade, hook caption | 2027-01-02T17:15:11Z | Blocked by ARY Network. Deleted by admin workflow; key reset. |
-| 3 | `vaJjROTCELg` | Ishq Murshid Ep 13 (Hum TV) | 45 s, 1080x1920 30 fps h264/aac, audio -16.4 dB, mirror, zoom 1.05, speed 1.03 | 2027-01-02T18:15:22Z | Blocked by Hum Network (within 1 minute). Admin delete + key reset dispatched 2027-01-02T18:20Z. |
+| 3 | `vaJjROTCELg` | Ishq Murshid Ep 13 (Hum TV) | 45 s, 1080x1920 30 fps h264/aac, audio -16.4 dB, mirror, zoom 1.05, speed 1.03 | 2027-01-02T18:15:22Z | Blocked by Hum Network (within 1 minute). Deleted by admin workflow run 53338136023 (success); key reset. `state/processed.json` items empty. |
 
 Checks done before upload on #3: 1080x1920, 30 fps, h264/aac, 45.0 s, audio mean -16.4 dB (not silent), validation ok. All three uploads were public.
 
@@ -75,7 +75,7 @@ Current `pipeline/sources.json`:
 - `pipeline/bootstrap_drive.py` was missing; now in the repo. Rerun `bootstrap-drive-folders` after fixing `DRIVE_JSON`.
 - URL download FileNotFoundError fixed in `pipeline/sources.py` (folder creation).
 - Thumbnail upload returns HTTP 403 forbidden (channel not phone-verified for custom thumbnails).
-- Three uploads blocked by Content ID (2 ARY Network, 1 Hum Network) — see section 2. All deleted or delete-requested; keys reset.
+- Three uploads blocked by Content ID (2 ARY Network, 1 Hum Network) — see section 2. All deleted; keys reset.
 - Daily failures are logged to `state/failed.json`; failed sources retry up to 3 times and the pipeline routes around them.
 
 ## 6. Audio / video checks before upload
