@@ -55,6 +55,66 @@
           "validation": "ok"
         }
       }
+    },
+    {
+      "at": "2027-01-02T17:17:15Z",
+      "reason": "",
+      "deleted_video_id": "a3AvcujrD2o",
+      "deleted": true,
+      "reset_key": "archive:mpth-ep21-scene1-v2",
+      "reset": true,
+      "previous": {
+        "status": "uploaded",
+        "attempts": 1,
+        "key": "archive:mpth-ep21-scene1-v2",
+        "source_name": "Mere Paas Tum Ho Episode 21",
+        "source_type": "url",
+        "file_id": null,
+        "drama": "Mere Paas Tum Ho",
+        "caption": "Mere Paas Tum Ho Best Scene",
+        "title": "Mere Paas Tum Ho Best Scene 🤠🤣 | DRAMA PULSE | #merepaastumho #pakistanidrama #foryou #viralvideo",
+        "video_id": "a3AvcujrD2o",
+        "url": "https://www.youtube.com/shorts/a3AvcujrD2o",
+        "watch_url": "https://www.youtube.com/watch?v=a3AvcujrD2o",
+        "privacy": "public",
+        "thumbnail_set": false,
+        "thumbnail_error": "HTTP 403 forbidden",
+        "uploaded_at": "2027-01-02T17:15:11Z",
+        "render": {
+          "video": {
+            "width": 1080,
+            "height": 1920,
+            "fps": 30.0,
+            "duration": 50.0,
+            "vcodec": "h264",
+            "acodec": "aac",
+            "has_audio": true,
+            "has_video": true,
+            "bit_rate": "2186437",
+            "size_bytes": 13665233
+          },
+          "source": {
+            "width": 1280,
+            "height": 720,
+            "fps": 25.0,
+            "duration": 2475.9,
+            "vcodec": "av1",
+            "acodec": "opus",
+            "has_audio": true,
+            "has_video": true,
+            "bit_rate": "778491",
+            "size_bytes": 240933572
+          },
+          "clip_start": 1200.0,
+          "clip_duration": 50.0,
+          "audio_mean_db": -17.5,
+          "validation": "ok",
+          "speed": 1.03,
+          "mirror": true,
+          "zoom": 1.05,
+          "max_duration_cap": 58.0
+        }
+      }
     }
   ]
 }
