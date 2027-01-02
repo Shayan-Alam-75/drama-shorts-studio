@@ -39,11 +39,11 @@ jobs:
           REASON: ${{ inputs.reason }}
         run: |
           set -o pipefail
-          ARGS=""
-          if [ -n "$DELETE_VIDEO" ]; then ARGS="$ARGS --delete-video $DELETE_VIDEO"; fi
-          if [ -n "$RESET_KEY" ]; then ARGS="$ARGS --reset-key $RESET_KEY"; fi
-          if [ -n "$REASON" ]; then ARGS="$ARGS --reason $REASON"; fi
-          python -u pipeline/admin.py $ARGS 2>&1 | tee admin.log
+          ARGS=()
+          if [ -n "$DELETE_VIDEO" ]; then ARGS+=(--delete-video "$DELETE_VIDEO"); fi
+          if [ -n "$RESET_KEY" ]; then ARGS+=(--reset-key "$RESET_KEY"); fi
+          if [ -n "$REASON" ]; then ARGS+=(--reason "$REASON"); fi
+          python -u pipeline/admin.py "${ARGS[@]}" 2>&1 | tee admin.log
       - name: Upload log
         if: always()
         uses: actions/upload-artifact@v4
