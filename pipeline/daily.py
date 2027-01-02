@@ -11,6 +11,7 @@ import subprocess
 import sys
 import time
 import traceback
+from datetime import datetime, timezone
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
@@ -21,7 +22,7 @@ from pipeline.common import (  # noqa: E402
 )
 from pipeline.config import (  # noqa: E402
     BRAND_NAME, DRIVE_RENDERED_FOLDER_ID, DRIVE_STATE_FOLDER_ID, EST_COST_PER_UPLOAD,
-    MAX_UPLOADS_PER_RUN_DEFAULT, QUOTA_DAILY_LIMIT, QUOTA_RESERVED, TAGLINE,
+    MAX_UPLOADS_PER_RUN_DEFAULT, MIN_UPLOAD_GAP_HOURS, QUOTA_DAILY_LIMIT, QUOTA_RESERVED, TAGLINE,
 )
 from pipeline.drive import build_drive, upload_file, upload_text  # noqa: E402
 from pipeline.metadata import build_metadata  # noqa: E402
@@ -75,6 +76,14 @@ def _write_state(processed, quota):
     write_json(QUOTA_FILE, quota)
 
 
+def _last_upload_at(processed):
+    times = []
+    for it in (processed.get("items") or {}).values():
+        if isinstance(it, dict) and it.get("status") == "uploaded" and it.get("uploaded_at"):
+            times.append(str(it["uploaded_at"]))
+    return max(times) if times else None
+
+
 def _mirror_state_drive(drive, processed, quota):
     if drive is None:
         return
@@ -99,7 +108,7 @@ def _write_artifact_meta(item, meta, render_info):
         "key": item.get("key"),
         "source_name": item.get("name"),
         "source_meta": {k: item.get(k) for k in
-                        ("drama", "caption", "tags", "hashtags", "emoji", "start", "clip_duration", "credit") if k in item},
+                        ("drama", "caption", "hook", "tags", "hashtags", "emoji", "start", "clip_duration", "credit") if k in item},
         "title": meta["title"],
         "description": meta["description"],
         "tags": meta["tags"],
@@ -272,6 +281,28 @@ def main():
         write_json(ART / "summary.json", summary)
         log("PIPELINE_DONE quota_exhausted")
         return
+
+    gap_hours = float(MIN_UPLOAD_GAP_HOURS or 0)
+    last_upload = _last_upload_at(processed)
+    if gap_hours > 0 and last_upload:
+        try:
+            last_dt = datetime.fromisoformat(last_upload.replace("Z", "+00:00"))
+            elapsed = (datetime.now(timezone.utc) - last_dt).total_seconds() / 3600.0
+            if elapsed < gap_hours:
+                summary["status"] = "spacing_wait"
+                summary["last_upload_at"] = last_upload
+                summary["hours_since_last"] = round(elapsed, 2)
+                summary["min_gap_hours"] = gap_hours
+                summary["next_upload_after_hours"] = round(gap_hours - elapsed, 2)
+                processed["last_run"] = {"at": utc_now(), "uploads_done": 0, "privacy": args.privacy,
+                                         "drive_error": drive_error, "status": "spacing_wait"}
+                _write_state(processed, quota)
+                _mirror_state_drive(drive, processed, quota)
+                write_json(ART / "summary.json", summary)
+                log(f"PIPELINE_DONE spacing_wait next_in={summary['next_upload_after_hours']}h")
+                return
+        except Exception as e:  # noqa: BLE001
+            log("[warn] spacing check failed:", str(e)[:200])
 
     uploads_done = 0
     for item in ready:
