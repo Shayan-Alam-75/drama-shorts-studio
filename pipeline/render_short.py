@@ -26,6 +26,7 @@ FONT_BOLD = next((p for p in FONT_BOLD_CANDS if Path(p).exists()), FONT_BLACK)
 WHITE = (255, 255, 255)
 AMBER = (255, 190, 30)
 RED = (255, 48, 72)
+MAX_SAFE_DURATION = 58.0  # Shorts over 60 s with a claim are blocked globally.
 
 
 def _run(cmd, timeout=1800, check=True):
@@ -80,6 +81,11 @@ def _font(path, size):
         return ImageFont.load_default()
 
 
+def _speed(style):
+    speed = float(style.get("speed", 1.0) or 1.0)
+    return min(1.06, max(0.98, speed))
+
+
 def build_filters(style, brand, tagline, item):
     width = int(style.get("width", 1080))
     height = int(style.get("height", 1920))
@@ -92,14 +98,23 @@ def build_filters(style, brand, tagline, item):
     fy = float(item.get("focus_y", content.get("focus_y", 0.5)))
     fx = min(1.0, max(0.0, fx))
     fy = min(1.0, max(0.0, fy))
+    speed = _speed(style)
+    zoom = min(1.20, max(1.0, float(style.get("zoom", 1.0) or 1.0)))
 
     grade = style.get("grade", {})
-    vf = [
+    zw = max(cw, int(round(cw * zoom)))
+    zh = max(ch, int(round(ch * zoom)))
+    vf = []
+    if abs(speed - 1.0) > 1e-6:
+        vf.append(f"setpts=PTS/{speed:.5f}")
+    vf += [
         f"fps={fps}",
-        f"scale={cw}:{ch}:force_original_aspect_ratio=increase:flags=lanczos",
+        f"scale={zw}:{zh}:force_original_aspect_ratio=increase:flags=lanczos",
         f"crop={cw}:{ch}:(iw-{cw})*{fx:.4f}:(ih-{ch})*{fy:.4f}",
-        f"pad={width}:{height}:0:{top}:black",
     ]
+    if style.get("mirror", False):
+        vf.append("hflip")
+    vf.append(f"pad={width}:{height}:0:{top}:black")
     if grade.get("denoise", True):
         vf.append("hqdn3d=1.0:1.0:2.0:2.0")
     vf.append(
@@ -134,12 +149,32 @@ def build_filters(style, brand, tagline, item):
             "shadowcolor=black@0.85:shadowx=2:shadowy=2"
         )
 
+    cap = style.get("caption_overlay", {}) or {}
+    cap_text = str(item.get("hook") or item.get("caption") or "").strip()
+    if cap.get("enabled", False) and cap_text:
+        ctext = _esc(cap_text.upper()[:46])
+        cy = int(cap.get("y", 1500))
+        csize = int(cap.get("fontsize", 52))
+        cstart = float(cap.get("start", 0.3))
+        cend = float(cap.get("end", 4.5))
+        vf.append(
+            f"drawtext=fontfile='{fontfile}':text='{ctext}':fontcolor=white:fontsize={csize}:"
+            f"x=(w-text_w)/2:y={cy}:box=1:boxcolor=black@0.55:boxborderw=18:"
+            "shadowcolor=black@0.9:shadowx=3:shadowy=3:"
+            f"enable='between(t,{cstart:.2f},{cend:.2f})'"
+        )
+
     audio = style.get("audio", {})
     lufs = float(audio.get("lufs", -14))
     tp = float(audio.get("true_peak", -1.5))
     lra = float(audio.get("lra", 11))
     sr = int(audio.get("sample_rate", 48000))
-    af = f"loudnorm=I={lufs}:TP={tp}:LRA={lra},aresample={sr}"
+    af_parts = []
+    if abs(speed - 1.0) > 1e-6:
+        af_parts.append(f"atempo={speed:.5f}")
+    af_parts.append(f"loudnorm=I={lufs}:TP={tp}:LRA={lra}")
+    af_parts.append(f"aresample={sr}")
+    af = ",".join(af_parts)
     return vf, af
 
 
@@ -158,17 +193,20 @@ def render_short(src, out_video, out_thumb, item, style, brand=BRAND_NAME, tagli
     if src_dur < 2:
         raise RuntimeError(f"Source is too short ({src_dur:.1f}s): {src}")
 
-    want = float(item.get("clip_duration") or item.get("duration") or style.get("target_duration", 75))
-    max_dur = float(style.get("max_duration", 90))
+    want = float(item.get("clip_duration") or item.get("duration") or style.get("target_duration", 55))
+    max_dur = min(MAX_SAFE_DURATION, float(style.get("max_duration", MAX_SAFE_DURATION)))
     want = min(want, max_dur)
     start = max(0.0, float(item.get("start") or 0))
     if start >= src_dur - 1.0:
         start = 0.0
-    clip_len = min(want, src_dur - start)
+    speed = _speed(style)
+    avail_out = max(0.0, (src_dur - start) / speed)
+    clip_len = min(want, avail_out)
     min_dur = float(style.get("min_duration", 8))
     if clip_len < min_dur:
         raise RuntimeError(f"Clip too short after trim ({clip_len:.1f}s < {min_dur}s): {src}")
     clip_len = round(clip_len, 3)
+    input_take = clip_len * speed
 
     vf, af = build_filters(style, brand, tagline, item)
     width = int(style.get("width", 1080))
@@ -182,8 +220,9 @@ def render_short(src, out_video, out_thumb, item, style, brand=BRAND_NAME, tagli
     cmd = [FFMPEG, "-y", "-hide_banner", "-loglevel", "error"]
     if start > 0:
         cmd += ["-ss", f"{start:.3f}"]
-    cmd += ["-i", str(src), "-filter_complex", filter_complex, "-map", "[v]", "-map", "[a]",
-            "-t", f"{clip_len:.3f}", "-c:v", "libx264", "-preset", "medium", "-crf", str(style.get("crf", 20)),
+    cmd += ["-t", f"{input_take:.3f}", "-i", str(src), "-filter_complex", filter_complex,
+            "-map", "[v]", "-map", "[a]", "-t", f"{clip_len:.3f}", "-c:v", "libx264",
+            "-preset", "medium", "-crf", str(style.get("crf", 20)),
             "-profile:v", "high", "-level", "4.2", "-pix_fmt", "yuv420p", "-r", str(fps), "-g", str(fps * 2),
             "-c:a", "aac", "-b:a", abitrate, "-ar", str(sr), "-ac", "2", "-movflags", "+faststart", str(out_video)]
     _run(cmd, timeout=2400)
@@ -200,6 +239,8 @@ def render_short(src, out_video, out_thumb, item, style, brand=BRAND_NAME, tagli
         problems.append("no audio stream")
     if abs(op["duration"] - clip_len) > 2.0:
         problems.append(f"duration {op['duration']} != {clip_len}")
+    if op["duration"] > 59.5:
+        problems.append(f"duration {op['duration']} is over the safe 60s limit")
     if mean_db is not None and mean_db < -55.0:
         problems.append(f"audio is silent (mean {mean_db} dB)")
     if problems:
@@ -212,6 +253,10 @@ def render_short(src, out_video, out_thumb, item, style, brand=BRAND_NAME, tagli
         "clip_duration": clip_len,
         "audio_mean_db": mean_db,
         "validation": "ok",
+        "speed": round(speed, 4),
+        "mirror": bool(style.get("mirror", False)),
+        "zoom": float(style.get("zoom", 1.0) or 1.0),
+        "max_duration_cap": MAX_SAFE_DURATION,
     }
 
 
