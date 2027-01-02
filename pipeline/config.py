@@ -19,3 +19,6 @@ QUOTA_RESERVED = int(os.environ.get("YT_QUOTA_RESERVED", "500"))
 EST_COST_PER_UPLOAD = 1600 + 50 + 25  # videos.insert + thumbnails.set + up to 24 videos.list polls
 MAX_UPLOADS_PER_RUN_DEFAULT = int(os.environ.get("MAX_UPLOADS_PER_RUN", "1"))
 MAX_SOURCE_BYTES = int(os.environ.get("MAX_SOURCE_BYTES", str(400 * 1024 * 1024)))
+
+# Minimum gap between uploads (hours). Matches the inspiration channel's ~1-2 day cadence.
+MIN_UPLOAD_GAP_HOURS = float(os.environ.get("MIN_UPLOAD_GAP_HOURS", "36"))

@@ -10,23 +10,33 @@
     "focus_x": 0.5,
     "focus_y": 0.5
   },
-  "target_duration": 85,
+  "target_duration": 50,
   "min_duration": 12,
-  "max_duration": 140,
+  "max_duration": 58,
   "crf": 20,
+  "mirror": true,
+  "zoom": 1.05,
+  "speed": 1.03,
   "grade": {
     "denoise": true,
     "contrast": 1.05,
-    "saturation": 1.06,
+    "saturation": 1.04,
     "brightness": 0.0,
     "sharpen": 0.4,
-    "warmth": 0.03
+    "warmth": 0.04
   },
   "brand_overlay": {
     "x": 54,
     "y": 68,
-    "fontsize": 48,
-    "tagline_size": 22
+    "fontsize": 44,
+    "tagline_size": 20
+  },
+  "caption_overlay": {
+    "enabled": true,
+    "y": 1490,
+    "fontsize": 52,
+    "start": 0.3,
+    "end": 4.5
   },
   "audio": {
     "lufs": -14,
